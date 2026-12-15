@@ -49,7 +49,7 @@ backend/src/
   routes/       entity.js donors.js donations.js certificates.js public.js dashboard.js (+ bloque 2/3)
   controllers/  un controlador por recurso, con validación de entrada
   services/     nif.js money.js dates.js certificateRef.js certificateContent.js token.js dashboard.js
-                (+ irpf.js, model182.js, pdf.js, donorExport.js)
+                (+ model182.js, pdf.js, donorExport.js)
   db/           connection.js schema.sql migrate.js repositories/*.js seed.js
   aws/          s3Client.js presign.js storage.js          (bloque 2)
   middleware/   errorHandler.js rateLimit.js security.js   (helmet, CORS, límite 100 kB)
@@ -58,7 +58,7 @@ frontend/src/
   components/    SkipLink StatusRegion ErrorSummary Modal DataTable BarChart FormField Layout LegalFooter
   hooks/        useStatus useFocusHeading useApi useForm
   api/          cliente fetch con timeout de 10 s
-  lib/          money.js dates.js nif.js
+  lib/          money.js dates.js nif.js irpf.js          (irpf.js: simulador, bloque 3)
 ```
 
 ### Módulos clave
@@ -122,12 +122,11 @@ Todas las respuestas de error: `{ "error": { "code": "MAYUSCULAS_GUION_BAJO", "m
 | *Bloque 2* `GET /donors/:id/annual-certificate?year=` | Certificado anual (misma referencia en reemisiones) | 400, 404, 409 | 18 |
 | *Bloque 2* `GET /donors/:id/export` | JSON de datos del donante (RGPD) | 404 | 22 |
 | *Bloque 2* `POST /certificates/:ref/pdf` · `GET /certificates/:ref/pdf-url` | Genera y sube el PDF o renueva la URL de 300 s | 503 `STORAGE_UNAVAILABLE`, 500 | 19 |
-| *Bloque 3* `GET /donors/:id/irpf?year=&taxableBase=` | Cálculo del simulador | 400, 404 | 23 |
 | *Bloque 3* `GET /model182.csv?year=` | CSV UTF-8 con BOM | 400 | 24 |
 
 Reglas de las rutas públicas: el `rateLimit` se aplica a `POST /public/donations` y `GET /public/certificates/:token`; el token se valida con `^[A-Za-z0-9_-]{43}$` antes de consultar la BD; el cuerpo del alta pública no acepta `date` (se ignora). Un token con formato inválido o inexistente da siempre el mismo 404 genérico. Las rutas de gestión (`/donations/:id/collect`) no llevan `rateLimit`.
 
-Ciclo de vida de una donación pública: `POST /public/donations` (`pending`, sin certificado) → la ONG pulsa "Marcar como cobrada" (`POST /donations/:id/collect`, `paid`) → la primera consulta del certificado (por token o por `/donations/:id/certificate`) asigna `CERT-AAAA-NNNNNN` y las siguientes devuelven la misma. El panel (30), el CSV del modelo 182 (24) y el simulador (23) filtran `status = 'paid'`.
+Ciclo de vida de una donación pública: `POST /public/donations` (`pending`, sin certificado) → la ONG pulsa "Marcar como cobrada" (`POST /donations/:id/collect`, `paid`) → la primera consulta del certificado (por token o por `/donations/:id/certificate`) asigna `CERT-AAAA-NNNNNN` y las siguientes devuelven la misma. El panel (30), y el CSV del modelo 182 (24) filtran `status = 'paid'`. El simulador (23) no usa la API ni consulta donaciones.
 
 ### Servicios con algoritmo (pseudocódigo imprescindible)
 
@@ -167,17 +166,19 @@ getOrAssign(kind, key /* donationId | {donorId,year} */, year):
 
 El contador solo crece: al borrar un donante o una donación se elimina la fila de `certificates` (cascada) pero `certificate_counters` conserva el último número, que no vuelve a asignarse (Req. 9.19). Los certificados que no se pueden mostrar (entidad no acogida, incompleta, donación inexistente, año sin donaciones) se validan **antes** de llamar a `getOrAssign` (Req. 9.17).
 
-**Deducción IRPF** (`irpf.js`, bloque 3, Req. 23). Aritmética entera con medio hacia arriba: `pct(x,p) = floor((x*p + 50)/100)`.
+**Deducción IRPF** (`frontend/src/lib/irpf.js`, bloque 3, Req. 23). Función pura solo de frontend, sin endpoint. Aritmética entera con medio hacia arriba: `pct(x,p) = floor((x*p + 50)/100)`. `SimulatorPage` convierte el importe con `parseEurToCents` (de 1 a 100.000.000 céntimos), llama a `calcDeduction` y anuncia el total con `useStatus().announce`; la casilla "Soy donante recurrente" la marca la persona usuaria.
 
 ```
-isRecurrent(totals /*y-2,y-1,y*/): totals.every(t => t>0) && t[y-2]<=t[y-1] && t[y-1]<=t[y]   // sin límite del 10 %
-deduction(sumYear, recurrent, taxableBaseCents?):
-  limit = taxableBaseCents ? pct(taxableBaseCents,10) : Infinity
-  base  = min(sumYear, limit)
-  t80   = pct(min(base,25000),80)
-  tRest = pct(max(base-25000,0), recurrent ? 45 : 40)
-  total = t80 + tRest ; effective = base>0 ? total/base : 0
+calcDeduction(baseCents, recurrent):
+  firstBase = min(baseCents, 25000) ; restBase = max(baseCents - 25000, 0)
+  restPercent = recurrent ? 45 : 40
+  first = pct(firstBase, 80) ; rest = pct(restBase, restPercent)
+  total = first + rest
+  effectivePercent = baseCents > 0 ? round(total / baseCents * 10000) / 100 : 0
+  devuelve { baseCents, firstBaseCents, firstCents, restBaseCents, restPercent, restCents, totalCents, effectivePercent }
 ```
+
+Ampliación futura (no implementada ni vigente): `GET /api/donors/:id/irpf?year=&taxableBase=` con `services/irpf.js`; cálculo por donante y ejercicio con solo donaciones cobradas; `isRecurrent(totals)` (tres ejercicios, todos mayores que 0 y no decrecientes) para detectar la recurrencia; límite del 10 % de la base liquidable (`min(base, pct(taxableBase, 10))`); y aviso para ejercicios anteriores a 2024. `isRecurrent` también lo necesitará el Exportador_182 (Req. 24.3).
 
 ### Bloque 2: PDF en S3 privado y script del bucket (Req. 19, 20)
 
@@ -200,12 +201,12 @@ Consulta realizada el 15/12/2026.
 
 | Regla | Fuente | Resultado |
 |---|---|---|
-| 80 % de los primeros 250 EUR, 40 % del resto y 45 % por reiteración | [AEAT, Manual práctico Renta 2025, Parte 1, "Porcentajes de deducción"](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c16-deducciones-generales-cuota/deducciones-donativos-otras-aportaciones/donativos-realizados-entidades-incluidas/general-donativos-donaciones-entidades-beneficiarias-mecenazgo/porcentajes-deduccion.html) (art. 19 Ley 49/2002) | Confirmado. Coincide con Req. 23.2-23.4 |
-| Recurrencia: donativos a la misma entidad en los dos ejercicios anteriores, y el importe del ejercicio y del anterior igual o superior al del inmediato anterior (3 ejercicios consecutivos desde 2024; antes eran 4) | Misma fuente, apartado "Tipo incrementado por reiteración" | Confirmado. Coincide con Req. 23.5 |
+| 80 % de los primeros 250 EUR, 40 % del resto y 45 % por reiteración | [AEAT, Manual práctico Renta 2025, Parte 1, "Porcentajes de deducción"](https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c16-deducciones-generales-cuota/deducciones-donativos-otras-aportaciones/donativos-realizados-entidades-incluidas/general-donativos-donaciones-entidades-beneficiarias-mecenazgo/porcentajes-deduccion.html) (art. 19 Ley 49/2002) | Confirmado. Coincide con Req. 23.4-23.6 |
+| Recurrencia: donativos a la misma entidad en los dos ejercicios anteriores, y el importe del ejercicio y del anterior igual o superior al del inmediato anterior (3 ejercicios consecutivos desde 2024; antes eran 4) | Misma fuente, apartado "Tipo incrementado por reiteración" | Confirmado. El simulador no la calcula: la persona usuaria la declara con una casilla (Req. 23.2). La detección automática queda como ampliación futura del Req. 23 y es la regla del Req. 24.3 |
 | El 45 % se aplica solo a la base que excede de 250 EUR | Misma fuente | Confirmado. El tramo hasta 250 EUR sigue al 80 % |
-| Límite del 10 % de la base liquidable | Art. 69 de la Ley del IRPF | **No re-contrastado en esta consulta.** Es opcional en la Interfaz (Req. 23.8); verificar antes de la demo |
+| Límite del 10 % de la base liquidable | Art. 69 de la Ley del IRPF | **No re-contrastado en esta consulta.** Fuera de esta versión del simulador (ampliación futura del Req. 23); verificar la fuente antes de implementarlo |
 
-Matiz: las reglas implementadas son las vigentes desde 2024. Para Ejercicios anteriores a 2024 (el Req. 23.1 admite desde 2000) el simulador muestra el aviso "Reglas vigentes desde 2024; el resultado no es válido para este Ejercicio".
+Matiz: las reglas implementadas son las vigentes desde 2024. El simulador implementado no pide Ejercicio y muestra siempre el aviso "Estimación orientativa con las reglas vigentes desde 2024" (Req. 23.9). El aviso específico para Ejercicios anteriores a 2024 queda como ampliación futura del Req. 23.
 
 **Columnas del CSV frente al diseño de registro del modelo 182.** No se pudo leer en esta consulta el PDF oficial del diseño de registro ([182.pdf, AEAT](https://sede.agenciatributaria.gob.es/static_files/Sede/Disenyo_registro/ant_100_199/archivos/182.pdf), versión 2021, binario). Las diferencias siguientes se basan en la [página de ayuda de presentación por fichero](https://sede.agenciatributaria.gob.es/Sede/ayuda/consultas-informaticas/declaraciones-informativas-ayuda-tecnica/modelos-181-189/modelo-182-fichero.html) y en un resumen de terceros sobre el campo de recurrencia (valor 1 si hay recurrencia, 2 si no). Queda como **tarea previa a implementar el Exportador_182**: abrir el PDF vigente y completar la tabla.
 
@@ -215,7 +216,7 @@ Matiz: las reglas implementadas son las vigentes desde 2024. Para Ejercicios ant
 | Apellidos y nombre / razón social | Un campo alfanumérico en mayúsculas, sin acentos, ISO-8859-1 | El CSV conserva mayúsculas/minúsculas y acentos |
 | Naturaleza_Jurídica ("física"/"jurídica") | Valor codificado (por verificar) | El CSV usa texto legible |
 | Importe total | Campo numérico de posiciones fijas (por verificar) | El CSV usa coma decimal y `;` |
-| Porcentaje de deducción | Porcentaje aplicable según el diseño (por verificar) | El CSV muestra el porcentaje efectivo del simulador y queda vacío para personas jurídicas |
+| Porcentaje de deducción | Porcentaje aplicable según el diseño (por verificar) | El CSV muestra el porcentaje efectivo con la fórmula del simulador (`calcDeduction`, que la API deberá reimplementar al hacer el 182) y queda vacío para personas jurídicas |
 | Recurrencia "Sí"/"No" | 1 / 2 | El CSV usa Sí/No; la equivalencia es Sí=1 y No=2 |
 | Clave de donativo, especie, revocación, bienes | Campos obligatorios en el fichero oficial | No se exportan (solo dinero; fuera de alcance) |
 
@@ -234,7 +235,9 @@ El CSV es un fichero de apoyo y no se presenta ante la AEAT (Req. 24.8). El form
 | `/donaciones`, `/donaciones/nueva` | Listado con filtro por Ejercicio, columna "Estado" ("Pendiente de cobro" / "Cobrada"), botón "Marcar como cobrada la donación de {nombre}" en las pendientes, alta y edición | Gestión | 6, 7, 29.11-29.12 |
 | `/certificados/:donationId` | Certificado individual de gestión | Gestión | 9, 10 |
 | `/panel` | Panel de impacto | Gestión | 30 |
-| *B2/B3* `/certificados/anual/:donorId/:year`, `/simulador`, `/modelo-182` | Anual, simulador, exportación CSV | Gestión | 18, 23, 24 |
+| *B2* `/certificados/anual/:donorId/:year` | Certificado anual | Gestión | 18 |
+| *B3* `/simulador` | Simulador de deducción en el IRPF (`SimulatorPage`, enlazada en la navegación): importe y casilla "Soy donante recurrente", cálculo en el navegador con `lib/irpf.js`, tabla de tramos, porcentaje efectivo y aviso orientativo | Gestión | 23 |
+| *B3* `/modelo-182` | Exportación CSV | Gestión | 24 |
 
 Componentes transversales de accesibilidad (WCAG 2.1 AA, steering `accesibilidad.md`):
 
@@ -273,7 +276,7 @@ Notas de modelo:
 
 - La Referencia no contiene datos personales ni deriva de ids. El token es independiente de ella y existe desde el alta, antes de que haya referencia.
 - `db/migrate.js` añade `status` y `public_token` a `donations` en bases creadas antes del cambio (las filas existentes quedan `paid`) y crea el índice único del token.
-- Solo `status = 'paid'` entra en panel, modelo 182 y simulador; el número de donantes del panel es `COUNT(DISTINCT donor_id)` sobre donaciones cobradas.
+- Solo `status = 'paid'` entra en panel y modelo 182 (el simulador implementado no lee donaciones); el número de donantes del panel es `COUNT(DISTINCT donor_id)` sobre donaciones cobradas.
 - `DELETE FROM donors WHERE id=?` borra en cascada donaciones y certificados en una operación (Req. 4.4). Antes, en el bloque 2, se leen los `pdf_key` para borrarlos de S3; si S3 falla se aborta y el donante se conserva (Req. 19.12).
 - Lectura de cifras: el servicio devuelve `amountCents` y `date` ISO; la Interfaz formatea.
 - Seed (`db/seed.js`): 10 donantes (con al menos un DNI, un NIE y dos CIF, según el Req. 11.4), unas 50 donaciones en tres Ejercicios, transacción única y `INSERT ... ON CONFLICT DO NOTHING` por NIF para ser idempotente; solo imprime recuentos y NIF enmascarados. Cabecera: "Todos los datos son ficticios".
@@ -330,16 +333,16 @@ La prueba basada en propiedades se aplica solo a la lógica pura (validador, for
 **Validates: Requirements 3.8, 30.4**
 
 ### Property 12: Recurrencia
-*Para toda* terna de totales anuales `(t0, t1, t2)`, `isRecurrent` es verdadero si y solo si los tres son mayores que 0 y `t0 <= t1 <= t2`.
-**Validates: Requirements 23.5, 24.3**
+*Ampliación futura, con el Exportador_182; el simulador implementado no la calcula.* *Para toda* terna de totales anuales `(t0, t1, t2)`, `isRecurrent` es verdadero si y solo si los tres son mayores que 0 y `t0 <= t1 <= t2`.
+**Validates: Requirements 24.3**
 
 ### Property 13: Invariantes de la deducción
-*Para toda* base `b >= 0` y estado de recurrencia, `0 <= deduccion(b) <= b`; la deducción es monótona no decreciente en `b`; si `b <= 25.000` céntimos vale `pct(b, 80)`; si `b > 25.000`, la de un recurrente es mayor o igual que la de un no recurrente y la diferencia es como máximo `pct(b - 25.000, 5)`; el total es la suma de los dos tramos ya redondeados.
-**Validates: Requirements 23.2, 23.3, 23.4, 23.6, 23.11, 23.12, 23.13, 23.14**
+*Para toda* base `b >= 0` en céntimos y para cada valor de `recurrent`, `calcDeduction(b, recurrent)` cumple `0 <= totalCents <= b`; es monótona no decreciente en `b` con `recurrent` fijo; si `b <= 25.000` vale `pct(b, 80)` con independencia de `recurrent`; con `recurrent = true` es mayor o igual que con `false`; y `totalCents` es la suma de los dos tramos ya redondeados. Se comprueba con ejemplos y un barrido de importes en `frontend/src/test/irpf.test.js`.
+**Validates: Requirements 23.4, 23.5, 23.6, 23.7, 23.12, 23.13, 23.14, 23.15, 27.2**
 
 ### Property 14: Límite del 10 % de la base liquidable
-*Para toda* base de deducción `b` y base liquidable `L > 0`, la base limitada es `min(b, pct(L, 10))` y no supera `b`.
-**Validates: Requirements 23.8**
+*Ampliación futura; sin criterio vigente en el Req. 23.* *Para toda* base de deducción `b` y base liquidable `L > 0`, la base limitada es `min(b, pct(L, 10))` y no supera `b`.
+**Validates: Ampliación futura del Requisito 23 (no vigente)**
 
 ### Property 15: Ida y vuelta del JSON de exportación del donante
 *Para todo* donante ficticio con donaciones, `JSON.parse(JSON.stringify(export))` es igual al objeto original, con importes enteros y donaciones en el mismo orden.
@@ -376,7 +379,7 @@ PBT es adecuado para los módulos puros de arriba (parsers, formateadores, agreg
 
 | Tipo | Herramienta | Alcance |
 |---|---|---|
-| Propiedades | Vitest + `fast-check`, mínimo 100 casos por propiedad, sin implementar PBT propio | Propiedades 1-17. Cada test lleva el comentario `Feature: donaciones, Property N: <título>` |
+| Propiedades | Vitest + `fast-check`, mínimo 100 casos por propiedad, sin implementar PBT propio | Propiedades 1-17 (la 13 del simulador se comprueba con ejemplos y barrido de importes; la 12 y la 14 son ampliación futura). Cada test lleva el comentario `Feature: donaciones, Property N: <título>` |
 | Unitarias y de controlador | Vitest + `supertest` + BD SQLite en memoria | Un caso de éxito y uno de error por controlador; `POLICY_ACK_REQUIRED`; SQL con comillas; cabeceras helmet y CORS; límite de 100 kB; 429 a la petición 11; alta pública atómica con fallo inyectado |
 | Componentes | Vitest + React Testing Library + `vitest-axe` | Formularios (resumen de errores, foco), `Modal`, `DataTable`, `BarChart`, certificado con `@media print` por revisión de reglas |
 | Accesibilidad | axe-core en cada página | Cero infracciones serias o críticas (Req. 27.6) |
@@ -401,7 +404,7 @@ Todos los datos de prueba son ficticios (NIF con formato válido e inventados). 
 | 14, 15, 16, 17 | `LegalFooter`, `LegalPages`, componentes de accesibilidad | axe, manual |
 | 18, 21, 22 | `certificateContent.js`, `donorExport.js`, `DonorDetailPage` | P9, P10, P15 |
 | 19, 20, 25 | `aws/*`, `pdf.js`, `scripts/aws/*` | Mock AWS, `cfn-lint` |
-| 23 | `services/irpf.js`, `SimulatorPage` | P12, P13, P14 |
+| 23 | `frontend/src/lib/irpf.js`, `SimulatorPage`, ruta `/simulador` | P13 (barrido en `irpf.test.js`), `simulator.test.jsx` (40 %, 45 %, importe inválido, axe) |
 | 24 | `services/model182.js`, `Model182Page` | P17 |
 | 27 | Todas las pruebas y el README | Ejecución con `vitest --run` |
 | 28, 29 | `public.js`, `publicDonation.js`, `certificateIssue.js`, `token.js`, `donationController.collect`, `PublicHome`, `DonatePage`, `CertificateScreen`, `DonationsPage` | P6, P16, controlador (`backend/test/collect.test.js`) |

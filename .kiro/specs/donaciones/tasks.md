@@ -302,21 +302,19 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
 
 ### BLOQUE 3 — Desafío (Requisitos 23-24). Solo si el núcleo funciona
 
-- [ ] 23. Simulador de deducción IRPF
-  - [ ] 23.1 `services/irpf.js` con pruebas
-    - `pct(x, p) = floor((x * p + 50) / 100)`, `isRecurrent` (tres ejercicios, todos mayores que 0 y no decrecientes, sin límite del 10 %), límite opcional del 10 % de la base liquidable, tramo del 80 % hasta 250 EUR y del 40 % o 45 % sobre el exceso, porcentaje efectivo y aviso para ejercicios anteriores a 2024. Pruebas de ejemplo: base 0, 250 EUR, 1.000 EUR, recurrente y no recurrente.
-    - _Requirements: 23.2, 23.3, 23.4, 23.5, 23.6, 23.8, 23.9_
-  - [ ] 23.2 `GET /api/donors/:id/irpf?year=&taxableBase=`
-    - Valida ejercicio (2000 a año en curso) y base liquidable (>0, ≤999.999.999,99, 2 decimales). Devuelve base, tramos, total, porcentaje efectivo, totales de los tres ejercicios y motivo de recurrencia. Persona jurídica: sin importes. Prueba de controlador.
-    - _Requirements: 23.1, 23.5, 23.7, 23.8, 23.9, 23.15, 23.16, 27.1_
-  - [ ] 23.3 Página `/simulador`
-    - Selector de donante y ejercicio, base liquidable opcional, resultado en es-ES, motivo de recurrencia, texto de estimación orientativa, mensajes para persona jurídica y sin donaciones, `ErrorSummary`, y error con "Reintentar" que conserva la selección.
-    - _Requirements: 23.7, 23.8, 23.9, 23.10, 23.15, 23.16, 23.17_
+- [x] 23. Simulador de deducción IRPF
+  - [x] 23.1 `frontend/src/lib/irpf.js` con pruebas
+    - Función pura `calcDeduction(baseCents, recurrent)` con aritmética entera y `pct(x, p) = floor((x * p + 50) / 100)`: 80 % de los primeros 250 EUR (25.000 céntimos) y 40 % del resto (45 % si es recurrente). Devuelve la base, los dos tramos, el total y el porcentaje efectivo con dos decimales. Pruebas en `frontend/src/test/irpf.test.js`: ejemplos (importe 0, 100,00 EUR, 250,00 EUR y 1.000,00 EUR recurrente y no recurrente, redondeo con la mitad hacia arriba) y barrido de importes que comprueba 0 <= deducción <= base, monotonía, que el recurrente nunca es menor y que es igual hasta 250 EUR.
+    - _Requirements: 23.3, 23.4, 23.5, 23.6, 23.7, 23.12, 23.13, 23.14, 23.15, 27.2_
+  - [x] 23.2 Página `SimulatorPage` y ruta `/simulador`
+    - Solo frontend, sin API: ruta `/simulador` enlazada en la navegación. Formulario con el importe donado en el año (es-ES, de 0,01 a 1.000.000,00 EUR, convertido con `parseEurToCents`) y la casilla "Soy donante recurrente" con ayuda (misma entidad en los tres últimos años seguidos con importe igual o mayor cada año). No pide donante, ejercicio ni base liquidable. Importe no válido: `ErrorSummary`, mensaje asociado al campo y valor conservado.
+    - _Requirements: 23.1, 23.2, 23.3, 23.10_
+  - [x] 23.3 Resultado, aviso y prueba de la página
+    - Tabla con `<caption>` y `<th scope>` con los dos tramos y el total, porcentaje efectivo en es-ES, aviso "Estimación orientativa con las reglas vigentes desde 2024. No sustituye el asesoramiento fiscal" y anuncio del resultado en `StatusRegion`. Pruebas en `frontend/src/test/simulator.test.jsx`: caso del 40 %, caso del 45 %, importe inválido y axe sin infracciones serias o críticas.
+    - _Requirements: 23.8, 23.9, 23.11, 27.2, 27.6_
   - [ ]* 23.4 Pruebas de propiedades del simulador
-    - **Property 12: Recurrencia**
-    - **Property 13: Invariantes de la deducción**
-    - **Property 14: Límite del 10 % de la base liquidable**
-    - **Validates: Requirements 23.5, 23.8, 23.11, 23.12, 23.13, 23.14, 27.2**
+    - **Property 13: Invariantes de la deducción** con fast-check (opcional; el barrido de `irpf.test.js` ya comprueba los invariantes). Las propiedades 12 (recurrencia) y 14 (límite del 10 %) quedan como ampliación futura del Req. 23, junto con el endpoint `GET /api/donors/:id/irpf`, el cálculo por donante y ejercicio, la detección automática de la recurrencia y el aviso para ejercicios anteriores a 2024.
+    - **Validates: Requirements 23.12, 23.13, 23.14, 23.15, 27.2**
 
 - [ ] 24. Tarea previa al modelo 182
   - [ ] 24.1 Contrastar el diseño de registro oficial
@@ -356,7 +354,7 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
 - Los Bloques 2, 3 y 4 solo se empiezan cuando el punto de control 16 está en verde.
 - En la tarea 21.3 se añade una variante pública del PDF por token, que no está en la tabla de endpoints de `design.md`, para cubrir el botón "Descargar PDF" de `/certificado/:token` (Req. 29.4).
 - La búsqueda de donantes se hace en la Interfaz sobre el listado que devuelve la API (Req. 3.10).
-- **Cambio acordado: cobro de las donaciones públicas (ya implementado, sin renumerar tareas).** Las donaciones de `/donar` (Req. 29) ya no emiten certificado al donar: nacen `pending` (campo `donations.status`; las de gestión nacen `paid`) y la columna `donations.public_token` guarda el token. El certificado y la referencia `CERT-AAAA-NNNNNN` se emiten cuando la ONG las marca como cobradas con `POST /api/donations/:id/collect` (botón "Marcar como cobrada la donación de {nombre}" en `/donaciones`, que añade la columna "Estado"). Efectos en las tareas ya hechas: 8.2 y 8.3 (respuestas `pending`/`issued`), 8.4 y la prueba `backend/test/collect.test.js` (cobro, `PAYMENT_PENDING` 409 y exclusión del panel), 9 y 15 (el panel solo cuenta donaciones cobradas), 14.2 y 14.3 (confirmación y aviso de pendiente) y el certificado de gestión de la tarea 7 (`GET /api/donations/:id/certificate` responde 409 `PAYMENT_PENDING` sin consumir número). `db/migrate.js` añade las columnas a bases antiguas. Las tareas 23 y 25 (simulador y CSV del modelo 182) deben filtrar `status = 'paid'` (Req. 23.18 y 24.13). Requisitos afectados: 9.20, 29.2-29.4, 29.10-29.14, 30.1, 30.4, 30.7, 23.18, 24.13 y 27.1(g).
+- **Cambio acordado: cobro de las donaciones públicas (ya implementado, sin renumerar tareas).** Las donaciones de `/donar` (Req. 29) ya no emiten certificado al donar: nacen `pending` (campo `donations.status`; las de gestión nacen `paid`) y la columna `donations.public_token` guarda el token. El certificado y la referencia `CERT-AAAA-NNNNNN` se emiten cuando la ONG las marca como cobradas con `POST /api/donations/:id/collect` (botón "Marcar como cobrada la donación de {nombre}" en `/donaciones`, que añade la columna "Estado"). Efectos en las tareas ya hechas: 8.2 y 8.3 (respuestas `pending`/`issued`), 8.4 y la prueba `backend/test/collect.test.js` (cobro, `PAYMENT_PENDING` 409 y exclusión del panel), 9 y 15 (el panel solo cuenta donaciones cobradas), 14.2 y 14.3 (confirmación y aviso de pendiente) y el certificado de gestión de la tarea 7 (`GET /api/donations/:id/certificate` responde 409 `PAYMENT_PENDING` sin consumir número). `db/migrate.js` añade las columnas a bases antiguas. La tarea 25 (CSV del modelo 182) debe filtrar `status = 'paid'` (Req. 24.13); el simulador implementado en la tarea 23 no consulta donaciones. Requisitos afectados: 9.20, 29.2-29.4, 29.10-29.14, 30.1, 30.4, 30.7, 24.13 y 27.1(g).
 
 ## Task Dependency Graph
 
