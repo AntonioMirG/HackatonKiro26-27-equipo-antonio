@@ -3,7 +3,7 @@
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="https://avatars.githubusercontent.com/u/158305460?s=200&v=4" alt="Logotipo de Campus Digital FP" height="60">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="https://apser.es/wp-content/uploads/2022/01/logo-apser-woodmark-new.png" alt="Logotipo de Apser" height="60">
+  <img src="https://apser.es/wp-content/uploads/2026/11/logo-apser-woodmark.png" alt="Logotipo de Apser" height="60">
 </p>
 
 # Hackathon Kiro AWS × Campus Digital FP
