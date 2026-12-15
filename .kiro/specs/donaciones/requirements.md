@@ -24,6 +24,9 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 - La aplicación atiende a **una sola entidad** (una ONG). Por tanto, "la misma entidad" de la regla de recurrencia siempre se cumple.
 - La aplicación es un prototipo local de demostración sin autenticación de usuarios. El acceso al sistema queda fuera de alcance.
 - Importe máximo por donación: 1.000.000,00 EUR, para detectar errores de tecleo.
+- La base jurídica del tratamiento de los datos del Donante es la **obligación legal** (artículo 6.1.c del RGPD): la Entidad debe emitir el certificado y declarar los donativos en el modelo 182 según la Ley 49/2002. Por tanto, el tratamiento no se basa en el consentimiento. La casilla del alta de Donante es solo un reconocimiento de lectura de la política de privacidad (Aceptación_de_Política), sin marcar por defecto, y sin ella no se guarda el Donante.
+- El domicilio fiscal del Donante se guarda en campos separados (dirección, código postal y municipio). El código de provincia del modelo 182 se deriva de los dos primeros dígitos del código postal.
+- La Referencia_de_Certificado es un número correlativo por Ejercicio que se asigna al emitir el Certificado por primera vez. El Contador_de_Certificados de un Ejercicio es compartido por los Certificado_Individual y los Certificado_Anual de ese Ejercicio.
 - Fuera de alcance: donaciones en especie, donaciones periódicas automatizadas, envío de certificados por correo, presentación telemática del modelo 182 ante la AEAT y deducciones autonómicas.
 - Fuente de las condiciones de la deducción: manual práctico de la Agencia Tributaria para IRPF 2025 (apartado "Porcentajes de deducción" de donativos a entidades de la Ley 49/2002), con las reglas vigentes desde 2024. En ellas, el 45 % se aplica **solo a la parte de la base que excede de 250 EUR** y exige donativos a la misma entidad en tres ejercicios consecutivos, con importe igual o superior al del ejercicio anterior en cada uno. `design.md` debe volver a contrastar estas condiciones con la fuente oficial antes de implementarlas.
 
@@ -42,12 +45,16 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 - **Validador_NIF**: componente que comprueba el formato y el dígito o letra de control de un NIF y lo clasifica como DNI, NIE o CIF.
 - **Naturaleza_Jurídica**: "física" si el NIF es DNI o NIE, y "jurídica" si es CIF.
 - **Céntimo**: unidad entera en la que se guardan los importes (1 EUR = 100 céntimos).
-- **Consentimiento**: aceptación expresa del tratamiento de datos del Donante mediante una casilla sin marcar por defecto.
-- **Versión_de_Política**: identificador de la versión de la política de privacidad que el Donante aceptó.
+- **Domicilio_Fiscal**: domicilio del Donante, guardado en tres campos separados: dirección, código postal (exactamente 5 dígitos) y municipio.
+- **Código_de_Provincia**: código de 2 dígitos ("01" a "52") deducido de los dos primeros dígitos del código postal del Domicilio_Fiscal del Donante.
+- **Aceptación_de_Política**: reconocimiento de haber leído la política de privacidad, que la persona usuaria marca en una casilla sin marcar por defecto con la etiqueta "He leído la política de privacidad". No es un consentimiento ni una base jurídica del tratamiento: la base jurídica es la obligación legal del artículo 6.1.c del RGPD.
+- **Obligación_Legal**: obligación de la Entidad, derivada de la Ley 49/2002, de emitir certificados de donación y de declarar los donativos recibidos en el Modelo_182. Es la base jurídica (artículo 6.1.c del RGPD) del tratamiento de los datos del Donante.
+- **Versión_de_Política**: identificador de la versión de la política de privacidad que el Donante reconoció haber leído.
 - **Certificado_Individual**: documento que acredita una única Donación con el contenido del artículo 24 de la Ley 49/2002.
 - **Certificado_Anual**: documento que agrupa todas las Donaciones de un Donante en un Ejercicio con el contenido del artículo 24 de la Ley 49/2002.
 - **Certificado**: término genérico para Certificado_Individual y Certificado_Anual.
-- **Referencia_de_Certificado**: identificador opaco y numérico del Certificado, sin datos personales.
+- **Referencia_de_Certificado**: identificador del Certificado con el formato `CERT-AAAA-NNNNNN`, donde `AAAA` es el Ejercicio y `NNNNNN` es el número correlativo del Contador_de_Certificados de ese Ejercicio. Se asigna y se guarda la primera vez que se emite el Certificado, no se deriva de ningún identificador de Donación o de Donante y no contiene datos personales.
+- **Contador_de_Certificados**: contador persistente, uno por Ejercicio, que empieza en 000001 y avanza de uno en uno cada vez que se emite por primera vez un Certificado de ese Ejercicio.
 - **Generador_PDF**: componente de la API que genera el Certificado en formato PDF.
 - **Almacén_S3**: bucket privado de Amazon S3 en us-east-1 donde se guardan los PDF de los Certificados.
 - **URL_Prefirmada**: URL temporal de Amazon S3 que permite descargar un objeto privado durante 300 segundos.
@@ -71,7 +78,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 ## Requisitos funcionales del núcleo
 
-### Requisito 1 [NÚCLEO]: Ficha de la entidad
+### Requirement 1: Ficha de la entidad [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero ver y editar la ficha de la Entidad, para que los certificados lleven los datos correctos de la Entidad.
 
@@ -90,7 +97,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 11. WHEN la API confirma que la ficha de la Entidad se ha guardado, THE Interfaz SHALL anunciar un mensaje de guardado correcto en la Región_de_Estado y mostrar en el formulario los valores devueltos por la API.
 12. IF la API rechaza el guardado de la ficha de la Entidad por errores de validación, THEN THE Interfaz SHALL mostrar un Resumen_de_Errores enfocable que liste todos los errores devueltos, con un enlace a cada campo afectado, y SHALL conservar en el formulario los valores que la persona usuaria había escrito.
 
-### Requisito 2 [NÚCLEO]: Validación de NIF
+### Requirement 2: Validación de NIF [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero que se compruebe el NIF al introducirlo, para evitar certificados con datos fiscales erróneos.
 
@@ -107,15 +114,15 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 9. FOR ALL cadenas generadas con formato de DNI (8 dígitos y una letra) cuya letra de control es distinta de la correcta, THE Validador_NIF SHALL devolver un resultado inválido (propiedad de condición de error).
 10. FOR ALL cadenas generadas con formato de DNI (8 dígitos y una letra) cuya letra de control es la correcta, THE Validador_NIF SHALL devolver un resultado válido de tipo DNI y Naturaleza_Jurídica "física" (propiedad complementaria de la anterior).
 
-### Requisito 3 [NÚCLEO]: Alta y consulta de donantes
+### Requirement 3: Alta y consulta de donantes [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero dar de alta y consultar donantes, para asociar cada donación a la persona que la realiza.
 
 #### Acceptance Criteria
 
-1. WHEN la persona usuaria envía el formulario de alta de un Donante con todos los datos válidos y el Consentimiento marcado, THE API SHALL guardar el Donante con el NIF normalizado (en mayúsculas y sin espacios ni guiones), el estado del Consentimiento, la fecha y hora del Consentimiento en formato ISO 8601 y la Versión_de_Política vigente, y devolver el recurso creado con código HTTP 201.
+1. WHEN la persona usuaria envía el formulario de alta de un Donante con todos los datos válidos y la Aceptación_de_Política marcada, THE API SHALL guardar el Donante con el NIF normalizado (en mayúsculas y sin espacios ni guiones), el Domicilio_Fiscal en tres campos separados (dirección, código postal y municipio), el estado de la Aceptación_de_Política, la fecha y hora de la Aceptación_de_Política en formato ISO 8601 y la Versión_de_Política vigente, y devolver el recurso creado con código HTTP 201.
 2. THE Interfaz SHALL pedir para un Donante persona física el nombre (de 1 a 50 caracteres) y los apellidos (de 1 a 100 caracteres) por separado, y para un Donante persona jurídica la razón social (de 1 a 120 caracteres).
-3. THE Interfaz SHALL pedir el NIF, el domicilio fiscal (dirección de 1 a 150 caracteres, código postal de exactamente 5 dígitos y municipio de 1 a 60 caracteres) y la casilla de Consentimiento, sin marcar por defecto y con etiqueta visible, como únicos datos del Donante.
+3. THE Interfaz SHALL pedir el NIF, el Domicilio_Fiscal en tres campos separados, cada uno con su propia etiqueta visible (dirección de 1 a 150 caracteres, código postal de exactamente 5 dígitos y municipio de 1 a 60 caracteres) y la casilla de Aceptación_de_Política, sin marcar por defecto y con etiqueta visible, como únicos datos del Donante.
 4. WHEN la persona usuaria sale del campo NIF con un NIF válido, THE Interfaz SHALL deducir la Naturaleza_Jurídica del Validador_NIF, mostrar los campos de nombre y apellidos (DNI o NIE) o de razón social (CIF), y anunciar en la Región_de_Estado el tipo de campos mostrados.
 5. IF el NIF del Donante no es válido según el Validador_NIF, THEN THE API SHALL rechazar la petición con código HTTP 400 y el código de error `INVALID_NIF`, sin guardar ningún dato del Donante.
 6. IF ya existe un Donante con el mismo NIF normalizado, THEN THE API SHALL rechazar la petición con código HTTP 409 y un mensaje que indique que el NIF ya está registrado, sin guardar ni modificar ningún Donante.
@@ -123,44 +130,45 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 8. THE Interfaz SHALL mostrar el listado de Donantes ordenado alfabéticamente (orden es-ES, ascendente) por apellidos y nombre o por razón social, con nombre o razón social, NIF parcialmente oculto (los 5 primeros caracteres, `***` y el último carácter, por ejemplo `12345***Z`) y número de Donaciones (entero igual o mayor que 0); si no hay ningún Donante, la Interfaz SHALL mostrar un mensaje que lo indique y un enlace al alta.
 9. THE Interfaz SHALL mostrar el NIF completo solo en la ficha del Donante y en el Certificado.
 10. WHEN la persona usuaria escribe en el campo de búsqueda, THE Interfaz SHALL, en un máximo de 1 segundo, filtrar el listado de Donantes con los que contengan el texto, sin distinguir mayúsculas ni tildes, en el nombre, los apellidos, la razón social o los caracteres visibles del NIF, y anunciar en la Región_de_Estado el número de coincidencias; si el campo queda vacío, la Interfaz SHALL mostrar el listado completo.
-11. IF el Consentimiento no está marcado en la petición de alta, THEN THE API SHALL rechazar la petición con código HTTP 400 y un mensaje que indique que el Consentimiento es obligatorio, sin guardar ningún dato del Donante.
-12. IF la API rechaza el alta o no responde, THEN THE Interfaz SHALL conservar los datos introducidos (salvo la casilla de Consentimiento, que la persona usuaria debe volver a marcar si la petición no se pudo enviar), mostrar el Resumen_de_Errores con un enlace a cada campo erróneo y un texto de error asociado a cada campo, mover el foco al Resumen_de_Errores y anunciar en la Región_de_Estado que el Donante no se ha guardado.
+11. IF la Aceptación_de_Política no está marcada en la petición de alta, THEN THE API SHALL rechazar la petición con código HTTP 400, el código de error `POLICY_ACK_REQUIRED` y un mensaje que indique que hay que marcar que se ha leído la política de privacidad, sin guardar ningún dato del Donante.
+12. IF la API rechaza el alta o no responde, THEN THE Interfaz SHALL conservar los datos introducidos (salvo la casilla de Aceptación_de_Política, que la persona usuaria debe volver a marcar si la petición no se pudo enviar), mostrar el Resumen_de_Errores con un enlace a cada campo erróneo y un texto de error asociado a cada campo, mover el foco al Resumen_de_Errores y anunciar en la Región_de_Estado que el Donante no se ha guardado.
 13. WHEN la API devuelve el código HTTP 201 al alta, THE Interfaz SHALL anunciar en la Región_de_Estado que el Donante se ha guardado y mostrar la ficha del Donante creado.
 
-### Requisito 4 [NÚCLEO]: Edición y baja de donantes
+### Requirement 4: Edición y baja de donantes [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero corregir o eliminar los datos de un donante, para mantener los datos exactos y atender su derecho de supresión.
 
 #### Acceptance Criteria
 
-1. WHEN la persona usuaria guarda cambios en un Donante con datos válidos, THE API SHALL actualizar el Donante, devolver el recurso actualizado con código HTTP 200 y conservar sin cambios las Donaciones asociadas al Donante.
+1. WHEN la persona usuaria guarda cambios en un Donante con datos válidos, THE API SHALL actualizar el Donante (con la dirección, el código postal y el municipio del Domicilio_Fiscal como campos separados), devolver el recurso actualizado con código HTTP 200 y conservar sin cambios las Donaciones asociadas al Donante.
 2. WHEN la persona usuaria cambia el NIF de un Donante, THE API SHALL aplicar la misma validación de NIF que en el alta (código HTTP 400 y código de error `INVALID_NIF` si no es válido) y la misma comprobación de unicidad (código HTTP 409 si el NIF ya pertenece a otro Donante), sin considerar conflicto que el NIF coincida con el que ya tenía el propio Donante.
 3. WHEN la persona usuaria solicita eliminar un Donante, THE Interfaz SHALL mostrar un diálogo de confirmación que indique el nombre o la razón social del Donante y el número de Donaciones que se eliminarán con él, con un botón "Cancelar" y un botón de confirmación, y con el foco inicial en "Cancelar".
 4. WHEN la persona usuaria confirma la eliminación, THE API SHALL eliminar el Donante y todas sus Donaciones de la Base_de_Datos en una única operación indivisible (se eliminan todos los registros o ninguno) y devolver código HTTP 204 sin cuerpo.
 5. IF el identificador del Donante no existe, THEN THE API SHALL devolver código HTTP 404 y el código de error `DONOR_NOT_FOUND`, tanto al editar como al eliminar, sin modificar la Base_de_Datos.
 6. WHEN el diálogo de confirmación se cierra por confirmación, por el botón "Cancelar" o con la tecla Escape, THE Interfaz SHALL devolver el foco al botón que lo abrió; si ese botón ya no existe porque el Donante se ha eliminado, THE Interfaz SHALL mover el foco al `<h1>` de la página del listado de Donantes.
-7. IF al guardar cambios falta algún campo obligatorio o el código postal no tiene 5 dígitos, THEN THE API SHALL rechazar la petición con código HTTP 400 y un mensaje por cada campo erróneo, y dejar el Donante sin modificar.
+7. IF al guardar cambios falta algún campo obligatorio (incluidos la dirección, el código postal y el municipio del Domicilio_Fiscal) o el código postal no tiene 5 dígitos, THEN THE API SHALL rechazar la petición con código HTTP 400 y un mensaje por cada campo erróneo, y dejar el Donante sin modificar.
 8. WHEN la edición o la eliminación de un Donante termina con éxito, THE Interfaz SHALL anunciar el resultado en la Región_de_Estado y, tras eliminar, volver al listado de Donantes sin mostrar el Donante eliminado.
 9. IF la API devuelve un error al editar o eliminar un Donante, THEN THE Interfaz SHALL mantener visibles el formulario con los valores introducidos o el diálogo de confirmación, y mostrar un mensaje en español que indique qué ha fallado y cómo corregirlo, anunciado en la Región_de_Estado (con Resumen_de_Errores enfocable si el error es de validación de campos).
 
-### Requisito 5 [NÚCLEO]: Consentimiento RGPD en el alta de donantes
+### Requirement 5: Información RGPD y aceptación de la política de privacidad en el alta de donantes [NÚCLEO]
 
-**User Story:** Como donante, quiero decidir de forma expresa si acepto que la ONG trate mis datos, para controlar mi información personal.
+**User Story:** Como donante, quiero saber quién trata mis datos, con qué base jurídica y para qué, y dejar constancia de que he leído la política de privacidad, para conocer mis derechos.
 
 #### Acceptance Criteria
 
-1. THE Interfaz SHALL mostrar en el formulario de alta de Donante, inmediatamente antes del botón de envío y sin ningún otro control entre ambos, una capa informativa básica con cuatro elementos: la denominación de la Entidad como responsable del tratamiento, la finalidad del tratamiento (registrar donaciones y emitir Certificados), los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, y un enlace con texto descriptivo a `/privacidad`.
-2. THE Interfaz SHALL mostrar la casilla de Consentimiento sin marcar cada vez que se abre el formulario de alta, con una etiqueta visible asociada a la casilla que indique que se acepta el tratamiento de los datos por la Entidad para la finalidad indicada en la capa informativa y que marque el campo como obligatorio con texto.
-3. IF la casilla de Consentimiento no está marcada al enviar el formulario, THEN THE Interfaz SHALL no enviar los datos a la API, mostrar un error en texto en el Resumen_de_Errores con un enlace a la casilla, mover el foco al Resumen_de_Errores, asociar el mismo error a la casilla mediante `aria-invalid="true"` y `aria-describedby`, y conservar los demás valores ya escritos en el formulario.
-4. IF la API recibe una petición de alta de Donante en la que el Consentimiento falta, no es el valor booleano verdadero o es falso, THEN THE API SHALL rechazar la petición con código HTTP 400 y el código de error `CONSENT_REQUIRED`, con el cuerpo de error común `{ "error": { "code", "message" } }`, y no guardar ningún dato del Donante en la Base_de_Datos.
-5. WHEN la API guarda un Donante con Consentimiento afirmativo, THE API SHALL registrar junto al Donante, en la misma operación de guardado, el estado del Consentimiento, la fecha y hora del Consentimiento en formato ISO 8601 en UTC generada por la API con su propio reloj (ignorando cualquier fecha enviada por el cliente) y la Versión_de_Política vigente, que es un texto no vacío de 1 a 20 caracteres.
-6. WHEN la Interfaz muestra la ficha de un Donante, THE Interfaz SHALL mostrar la fecha del Consentimiento en formato dd/mm/aaaa y la Versión_de_Política aceptada, ambas con etiqueta de texto visible.
-7. THE Aplicación SHALL recoger de cada Donante solo nombre y apellidos o razón social, NIF y domicilio fiscal, además del estado, la fecha y la Versión_de_Política del Consentimiento, y SHALL no mostrar ningún otro campo de datos personales en el formulario.
+1. THE Interfaz SHALL mostrar en el formulario de alta de Donante, inmediatamente antes del botón de envío y sin ningún otro control entre ambos, una capa informativa básica con cinco elementos: la denominación de la Entidad como responsable del tratamiento, la finalidad del tratamiento (registrar donaciones, emitir Certificados y declarar los donativos en el Modelo_182), la base jurídica (Obligación_Legal, artículo 6.1.c del RGPD, derivada de la Ley 49/2002), los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, y un enlace con texto descriptivo a `/privacidad`.
+2. THE Interfaz SHALL mostrar la casilla de Aceptación_de_Política sin marcar cada vez que se abre el formulario de alta, con una etiqueta visible asociada a la casilla cuyo texto es exactamente "He leído la política de privacidad", seguido en la misma etiqueta del texto "obligatorio".
+3. IF la casilla de Aceptación_de_Política no está marcada al enviar el formulario, THEN THE Interfaz SHALL no enviar los datos a la API, mostrar un error en texto en el Resumen_de_Errores con un enlace a la casilla, mover el foco al Resumen_de_Errores, asociar el mismo error a la casilla mediante `aria-invalid="true"` y `aria-describedby`, y conservar los demás valores ya escritos en el formulario.
+4. IF la API recibe una petición de alta de Donante en la que la Aceptación_de_Política falta, no es el valor booleano verdadero o es falso, THEN THE API SHALL rechazar la petición con código HTTP 400 y el código de error `POLICY_ACK_REQUIRED`, con el cuerpo de error común `{ "error": { "code", "message" } }`, y no guardar ningún dato del Donante en la Base_de_Datos.
+5. WHEN la API guarda un Donante con la Aceptación_de_Política marcada, THE API SHALL registrar junto al Donante, en la misma operación de guardado, el estado de la Aceptación_de_Política, la fecha y hora de la Aceptación_de_Política en formato ISO 8601 en UTC generada por la API con su propio reloj (ignorando cualquier fecha enviada por el cliente) y la Versión_de_Política vigente, que es un texto no vacío de 1 a 20 caracteres.
+6. WHEN la Interfaz muestra la ficha de un Donante, THE Interfaz SHALL mostrar la fecha de la Aceptación_de_Política en formato dd/mm/aaaa y la Versión_de_Política reconocida, ambas con etiqueta de texto visible.
+7. THE Aplicación SHALL recoger de cada Donante solo nombre y apellidos o razón social, NIF y Domicilio_Fiscal (dirección, código postal y municipio como campos separados), además del estado, la fecha y la Versión_de_Política de la Aceptación_de_Política, y SHALL no mostrar ningún otro campo de datos personales en el formulario.
 8. IF la API recibe en el alta de un Donante campos de datos personales distintos de los permitidos en el criterio 7, THEN THE API SHALL descartarlos sin guardarlos y guardar solo los campos permitidos.
-9. IF la Base_de_Datos no puede completar el guardado del Donante junto con los datos de su Consentimiento, THEN THE API SHALL no guardar ni el Donante ni parte de sus datos de Consentimiento, y devolver un error que indique que no se pudo guardar y que se puede reintentar.
-10. WHEN la API confirma el guardado de un Donante, THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje de confirmación de que el Donante y su Consentimiento se han guardado.
+9. IF la Base_de_Datos no puede completar el guardado del Donante junto con los datos de su Aceptación_de_Política, THEN THE API SHALL no guardar ni el Donante ni parte de sus datos de Aceptación_de_Política, y devolver un error que indique que no se pudo guardar y que se puede reintentar.
+10. WHEN la API confirma el guardado de un Donante, THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje de confirmación de que el Donante y su Aceptación_de_Política se han guardado.
+11. THE Interfaz SHALL describir la casilla de Aceptación_de_Política como reconocimiento de lectura de la política de privacidad, sin usar la palabra "consentimiento" en su etiqueta ni en su capa informativa, e indicar en la capa informativa que el tratamiento se basa en una Obligación_Legal.
 
-### Requisito 6 [NÚCLEO]: Registro de donaciones
+### Requirement 6: Registro de donaciones [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero registrar las donaciones en dinero de cada donante, para tener constancia de fecha, importe y forma de pago.
 
@@ -180,7 +188,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 12. IF la API rechaza la Donación con un error de validación o no responde en 10 segundos, THEN THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje que indique el motivo del fallo y cómo corregirlo o reintentarlo, conservar los valores introducidos y no mostrar la Donación como guardada.
 13. IF no existe ningún Donante en la Base_de_Datos cuando la persona usuaria abre el formulario de Donación, THEN THE Interfaz SHALL mostrar un mensaje que indique que primero hay que dar de alta un Donante, con un enlace al formulario de alta de Donante, y SHALL no permitir el envío del formulario.
 
-### Requisito 7 [NÚCLEO]: Consulta, corrección y eliminación de donaciones
+### Requirement 7: Consulta, corrección y eliminación de donaciones [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero listar, corregir y eliminar donaciones, para subsanar errores de registro.
 
@@ -195,7 +203,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 7. IF la fecha, el importe, la forma de pago o el Donante de una Donación editada no superan las validaciones del Requisito 6, THEN THE API SHALL rechazar la petición con código HTTP 400 y el código de error correspondiente (`INVALID_DATE`, `INVALID_AMOUNT` o `INVALID_PAYMENT_METHOD`) o con código HTTP 404 y `DONOR_NOT_FOUND`, THE API SHALL conservar sin cambios los datos guardados de la Donación, y THE Interfaz SHALL mostrar el Resumen_de_Errores enfocable con un mensaje por campo erróneo y mantener los valores introducidos en el formulario.
 8. IF no existe ninguna Donación que cumpla el filtro de Ejercicio activo o no hay Donaciones registradas, THEN THE Interfaz SHALL mostrar en lugar de la tabla un mensaje en español que indique que no hay donaciones (con el Ejercicio filtrado cuando haya filtro) y SHALL anunciarlo en la Región_de_Estado.
 
-### Requisito 8 [NÚCLEO]: Formato de importes y fechas
+### Requirement 8: Formato de importes y fechas [NÚCLEO]
 
 **User Story:** Como persona usuaria, quiero ver importes y fechas en el formato que uso habitualmente, para leerlos sin confusión.
 
@@ -211,14 +219,14 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 8. IF el texto de un importe introducido está vacío, contiene caracteres que no son cifras, puntos o una coma, tiene más de dos decimales, es menor que 0,01 EUR o supera 1.000.000,00 EUR, THEN THE Interfaz SHALL no enviar el formulario a la API, mostrar junto al campo un mensaje de error en texto que indique el motivo y el rango admitido, incluirlo en el Resumen_de_Errores y conservar el texto introducido.
 9. IF la API recibe un importe que no es un entero entre 1 y 100.000.000 Céntimos, o una fecha que no es una fecha de calendario válida en formato aaaa-mm-dd, THEN THE API SHALL rechazar la petición con un error que indique el campo inválido y el formato esperado, y no crear ni modificar ningún dato en la Base_de_Datos.
 
-### Requisito 9 [NÚCLEO]: Certificado individual con el contenido del artículo 24
+### Requirement 9: Certificado individual con el contenido del artículo 24 [NÚCLEO]
 
 **User Story:** Como donante, quiero un certificado de mi donación con todos los datos que exige la ley, para poder deducirla en el IRPF.
 
 #### Acceptance Criteria
 
 1. WHEN la persona usuaria solicita el Certificado_Individual de una Donación existente, THE Interfaz SHALL mostrar el certificado en una página propia, con la Referencia_de_Certificado visible, en un máximo de 2 segundos desde la respuesta de la API.
-2. THE Certificado_Individual SHALL incluir el NIF completo del Donante, sin ocultar ningún carácter, y sus datos de identificación: nombre y apellidos o razón social, y domicilio fiscal (dirección, código postal de 5 dígitos y municipio).
+2. THE Certificado_Individual SHALL incluir el NIF completo del Donante, sin ocultar ningún carácter, y sus datos de identificación: nombre y apellidos o razón social, y los tres campos del Domicilio_Fiscal mostrados por separado y rotulados (dirección, código postal de 5 dígitos y municipio).
 3. THE Certificado_Individual SHALL incluir el NIF de la Entidad y sus datos de identificación: denominación y domicilio.
 4. THE Certificado_Individual SHALL incluir la mención expresa de que la Entidad está incluida entre las entidades beneficiarias del mecenazgo reguladas en el título III de la Ley 49/2002.
 5. THE Certificado_Individual SHALL incluir la fecha de la Donación en formato dd/mm/aaaa (por ejemplo, `05/03/2025`) y el importe en EUR con formato es-ES, con separador de miles, coma decimal y dos decimales (por ejemplo, `1.234,56 EUR`).
@@ -227,11 +235,17 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 8. THE Certificado_Individual SHALL incluir la fecha de emisión, igual a la fecha del día en que se muestra el certificado y en formato dd/mm/aaaa, y un espacio rotulado "Firma y sello de la Entidad" con una altura mínima de 3 cm.
 9. IF la Entidad no consta como acogida al Régimen_Fiscal_49_2002, THEN THE Interfaz SHALL no mostrar ningún dato del Certificado_Individual ni controles de impresión o descarga, y SHALL mostrar un mensaje, anunciado en la Región_de_Estado, que explique que la ficha de la Entidad debe indicar la acogida a la Ley 49/2002, junto con un enlace a la ficha de la Entidad.
 10. IF la Donación solicitada no existe o su identificador no es un número entero positivo, THEN THE API SHALL devolver código HTTP 404 y el código de error `DONATION_NOT_FOUND`, y THE Interfaz SHALL mostrar un mensaje en español que indique que la donación no existe, junto con un enlace al listado de donaciones, sin mostrar ningún dato de certificado.
-11. THE Referencia_de_Certificado SHALL tener el formato `CERT-AAAA-NNNNNN`, donde `AAAA` es el año del Ejercicio de la Donación y `NNNNNN` es el identificador numérico de la Donación rellenado con ceros a la izquierda hasta 6 dígitos (sin truncar si tiene más), SHALL ser la misma cada vez que se solicite el certificado de la misma Donación, y SHALL no contener datos personales.
+11. THE Referencia_de_Certificado SHALL tener el formato `CERT-AAAA-NNNNNN`, donde `AAAA` es el Ejercicio del Certificado (el año de la fecha de la Donación en el Certificado_Individual, y el Ejercicio elegido en el Certificado_Anual) y `NNNNNN` es el número correlativo del Contador_de_Certificados de ese Ejercicio, con 6 dígitos y ceros a la izquierda (000001, 000002, ...; sin truncar si supera 999999), sin derivarse del identificador de la Donación ni del Donante, y SHALL no contener datos personales.
 12. IF la ficha de la Entidad no tiene denominación, NIF, domicilio o destino de las donaciones, THEN THE Interfaz SHALL no mostrar el Certificado_Individual y SHALL mostrar un mensaje que indique qué datos faltan, junto con un enlace a la ficha de la Entidad.
 13. IF la API no responde en 10 segundos o devuelve un error distinto de `DONATION_NOT_FOUND` al solicitar el Certificado_Individual, THEN THE Interfaz SHALL mostrar un mensaje en español que indique que no se pudo cargar el certificado, anunciado en la Región_de_Estado, y un botón "Reintentar", sin mostrar datos parciales del certificado.
+14. WHEN se emite por primera vez un Certificado (el Certificado_Individual de una Donación, o el Certificado_Anual de un Donante y un Ejercicio), THE API SHALL asignarle el siguiente número del Contador_de_Certificados del Ejercicio y guardar en la Base_de_Datos la Referencia_de_Certificado junto con el certificado al que pertenece.
+15. WHEN se solicita de nuevo un Certificado ya emitido (misma Donación en el Certificado_Individual, o mismo Donante y mismo Ejercicio en el Certificado_Anual), por pantalla, impresión o PDF, THE API SHALL devolver la Referencia_de_Certificado guardada sin consumir ningún número del Contador_de_Certificados.
+16. THE API SHALL asignar y guardar la Referencia_de_Certificado, y avanzar el Contador_de_Certificados, en una única operación atómica, de modo que dos solicitudes simultáneas de certificados distintos del mismo Ejercicio no reciban el mismo número y que un fallo de la operación deje el Contador_de_Certificados sin avanzar.
+17. IF el Certificado no puede mostrarse por alguna de las causas de los criterios 9, 10 y 12, o por las del Requisito 18 (criterios 5, 6 y 7), THEN THE API SHALL no asignar ningún número del Contador_de_Certificados.
+18. FOR ALL Ejercicios, las referencias de certificado emitidas SHALL ser únicas y sus números SHALL formar la secuencia consecutiva 1, 2, ..., N sin huecos ni repeticiones, con independencia del número de reemisiones y del orden o la simultaneidad de las solicitudes (propiedad de unicidad y correlatividad).
+19. WHEN se elimina una Donación o un Donante con una Referencia_de_Certificado asignada, THE API SHALL conservar el número consumido en el Contador_de_Certificados sin ningún dato personal ni vínculo con la Donación o el Donante, y SHALL no volver a asignarlo.
 
-### Requisito 10 [NÚCLEO]: Versión imprimible del certificado
+### Requirement 10: Versión imprimible del certificado [NÚCLEO]
 
 **User Story:** Como persona responsable de la ONG, quiero imprimir el certificado, para entregarlo en papel o guardarlo como PDF desde el navegador.
 
@@ -246,24 +260,24 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 7. IF los datos del Certificado no se han cargado o su carga ha fallado, THEN THE Interfaz SHALL mantener el botón de imprimir deshabilitado y SHALL anunciar en la Región_de_Estado un mensaje de error que indique que el certificado no está disponible para imprimir y cómo reintentarlo.
 8. WHILE el navegador imprime un Certificado_Anual cuyo contenido ocupa más de una página, THE Interfaz SHALL repetir la fila de encabezados de la tabla de Donaciones al inicio de cada página y SHALL evitar que una fila de Donación se corte entre dos páginas.
 
-### Requisito 11 [NÚCLEO]: Datos de demostración ficticios
+### Requirement 11: Datos de demostración ficticios [NÚCLEO]
 
 **User Story:** Como persona evaluadora, quiero cargar datos de demostración, para probar la aplicación sin usar datos personales reales.
 
 #### Acceptance Criteria
 
 1. WHEN se ejecuta el Seed, THE Seed SHALL crear en la Base_de_Datos la ficha de la Entidad (denominación, NIF y acogida al Régimen_Fiscal_49_2002 marcada como sí), entre 8 y 15 Donantes y entre 30 y 100 Donaciones, cada una con fecha no futura, importe entre 0,01 y 1.000.000,00 EUR guardado en Céntimos y forma de pago.
-2. THE Seed SHALL usar únicamente nombres, razones sociales y domicilios inventados y NIF ficticios que superen la validación del Validador_NIF y no correspondan a personas reales, y SHALL cargar para cada Donante solo nombre o razón social, NIF, domicilio fiscal y Consentimiento.
+2. THE Seed SHALL usar únicamente nombres, razones sociales y domicilios inventados y NIF ficticios que superen la validación del Validador_NIF y no correspondan a personas reales, y SHALL cargar para cada Donante solo nombre o razón social, NIF, Domicilio_Fiscal (dirección, código postal de 5 dígitos con Código_de_Provincia entre "01" y "52", y municipio, en campos separados) y Aceptación_de_Política.
 3. THE Seed SHALL incluir en las primeras 10 líneas del propio script un comentario en español que indique que todos los datos son ficticios.
 4. THE Seed SHALL incluir al menos 2 Donantes personas físicas (al menos un DNI y un NIE) y al menos 2 Donantes personas jurídicas (CIF), Donaciones en tres Ejercicios consecutivos que terminen en el Ejercicio en curso o en el anterior, al menos un Donante con 2 o más Donaciones en un mismo Ejercicio (para el Certificado_Anual), al menos un Donante persona física con total anual estrictamente creciente en esos tres Ejercicios y con una parte superior a 250,00 EUR en cada uno (Donante_Recurrente para el Simulador_IRPF) y al menos un Donante persona física que no cumpla la condición de Donante_Recurrente, para poder demostrar Certificado_Anual, Simulador_IRPF y Modelo_182.
-5. WHEN se ejecuta el Seed una segunda vez o más sobre una Base_de_Datos ya cargada, THE Seed SHALL terminar sin error y dejar el mismo número de registros de Entidad, Donantes, Donaciones y Consentimientos, con el mismo contenido que tras la primera ejecución y sin duplicados.
-6. THE Seed SHALL registrar para cada Donante de demostración un Consentimiento con estado otorgado, fecha en formato ISO 8601 no posterior a la fecha de ejecución y Versión_de_Política no vacía.
-7. IF el fichero `data/app.db` no existe cuando arranca la Aplicación, THEN THE Aplicación SHALL crear la Base_de_Datos con el esquema completo para Entidad, Donantes, Donaciones y Consentimientos y arrancar sin error, sin modificar los datos de una Base_de_Datos ya existente.
+5. WHEN se ejecuta el Seed una segunda vez o más sobre una Base_de_Datos ya cargada, THE Seed SHALL terminar sin error y dejar el mismo número de registros de Entidad, Donantes, Donaciones y Aceptaciones_de_Política, con el mismo contenido que tras la primera ejecución y sin duplicados.
+6. THE Seed SHALL registrar para cada Donante de demostración una Aceptación_de_Política con estado marcado, fecha en formato ISO 8601 no posterior a la fecha de ejecución y Versión_de_Política no vacía.
+7. IF el fichero `data/app.db` no existe cuando arranca la Aplicación, THEN THE Aplicación SHALL crear la Base_de_Datos con el esquema completo para Entidad, Donantes, Donaciones, Aceptaciones_de_Política y Contador_de_Certificados y arrancar sin error, sin modificar los datos de una Base_de_Datos ya existente.
 8. IF la ejecución del Seed falla (por ejemplo, porque la Base_de_Datos no se puede escribir), THEN THE Seed SHALL terminar indicando el fallo con un mensaje que explique la causa y SHALL dejar la Base_de_Datos sin registros parciales de esa ejecución.
 9. WHEN se ejecuta el Seed y la Base_de_Datos no tiene esquema, THE Seed SHALL crear el esquema antes de cargar los datos.
 10. WHILE se ejecuta el Seed, THE Seed SHALL mostrar en su salida solo recuentos de registros creados y NIF parcialmente ocultos, sin escribir ningún NIF completo.
 
-### Requisito 12 [NÚCLEO]: Convenciones de la API
+### Requirement 12: Convenciones de la API [NÚCLEO]
 
 **User Story:** Como desarrollador, quiero una API REST coherente, para que Interfaz, pruebas y documentación compartan el mismo contrato.
 
@@ -279,7 +293,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 8. IF una petición se dirige a una ruta o a un método inexistente bajo `/api`, o a un recurso que no existe, THEN THE API SHALL responder con un error de la clase 4xx según el criterio 2, en JSON y no en HTML.
 9. THE API SHALL representar en sus respuestas los importes como números enteros en Céntimos y las fechas en formato ISO 8601, sin aplicar formato es-ES, que corresponde solo a la Interfaz.
 
-### Requisito 13 [NÚCLEO]: Seguridad base y repositorio sin secretos
+### Requirement 13: Seguridad base y repositorio sin secretos [NÚCLEO]
 
 **User Story:** Como desarrollador, quiero que el repositorio no contenga secretos ni datos reales, para publicarlo sin riesgo.
 
@@ -300,7 +314,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 ## Protección de datos, accesibilidad y diseño responsive del núcleo
 
-### Requisito 14 [NÚCLEO]: Aviso legal y política de privacidad
+### Requirement 14: Aviso legal y política de privacidad [NÚCLEO]
 
 **User Story:** Como donante, quiero conocer quién trata mis datos y con qué fin, para ejercer mis derechos con información clara.
 
@@ -309,15 +323,16 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 1. THE Interfaz SHALL mostrar en todas las páginas, incluida la página de error 404, un Pie_Legal con un enlace de texto "Aviso legal" a `/aviso-legal` y un enlace de texto "Política de privacidad" a `/privacidad`, ambos accesibles con teclado y con un área táctil mínima de 44 x 44 px.
 2. THE Interfaz SHALL mostrar en las páginas `/aviso-legal` y `/privacidad`, antes del primer apartado del contenido y como texto (no solo con color o icono), un aviso que indique que el texto es un borrador orientativo generado con Kiro y que no sustituye el asesoramiento jurídico.
 3. THE página `/privacidad` SHALL identificar al responsable del tratamiento (la Entidad) con su denominación, NIF, domicilio y correo de contacto, e indicar de forma visible que son datos ficticios de la demostración.
-4. THE página `/privacidad` SHALL indicar, para el tratamiento de los datos del Donante: las finalidades (gestión de donaciones, emisión de Certificados y elaboración del Modelo_182), la base jurídica de cada finalidad, el plazo de conservación expresado en un número concreto de años junto con el hecho que lo inicia, y los destinatarios (como mínimo la Agencia Tributaria y el proveedor del Almacén_S3).
+4. THE página `/privacidad` SHALL indicar, para el tratamiento de los datos del Donante: las finalidades (gestión de donaciones, emisión de Certificados y elaboración del Modelo_182), la base jurídica de cada una de ellas, que es la Obligación_Legal del artículo 6.1.c del RGPD (la Entidad debe emitir el certificado y declarar los donativos en el Modelo_182 según la Ley 49/2002), el plazo de conservación expresado en un número concreto de años junto con el hecho que lo inicia, y los destinatarios (como mínimo la Agencia Tributaria y el proveedor del Almacén_S3).
 5. THE página `/privacidad` SHALL indicar los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad, el medio concreto de contacto para ejercerlos, el plazo de respuesta de un mes y el derecho a reclamar ante la autoridad de control (Agencia Española de Protección de Datos).
 6. THE página `/privacidad` SHALL indicar que los PDF de los Certificados se guardan en Amazon S3 en la región us-east-1 y que la Aplicación no usa cookies ni analítica de terceros.
-7. THE página `/privacidad` SHALL mostrar el identificador de la Versión_de_Política vigente, que es el mismo que la Aplicación registra junto con el Consentimiento de un Donante nuevo.
+7. THE página `/privacidad` SHALL mostrar el identificador de la Versión_de_Política vigente, que es el mismo que la Aplicación registra junto con la Aceptación_de_Política de un Donante nuevo.
 8. THE Aplicación SHALL funcionar sin crear cookies en el navegador y sin cargar analítica de terceros, y por ello no mostrar banner de cookies.
 9. THE página `/aviso-legal` SHALL identificar al titular del sitio con su denominación, NIF, domicilio y correo de contacto, todos ficticios e indicados como tales de forma visible, y SHALL indicar el objeto de la web (registro de donaciones y emisión de certificados fiscales de la Entidad).
 10. WHEN la persona usuaria navega a `/aviso-legal` o a `/privacidad`, THE Interfaz SHALL actualizar el título del documento con el nombre de la página, mover el foco a su único encabezado de nivel 1 y estructurar los apartados con encabezados de nivel 2 sin saltos de jerarquía.
+11. THE página `/privacidad` SHALL indicar que el tratamiento de los datos del Donante se basa en una Obligación_Legal y no en el consentimiento, que por ello no existe retirada del consentimiento, y que los derechos de supresión y oposición pueden limitarse mientras subsista la obligación legal de conservar los datos durante el plazo indicado.
 
-### Requisito 15 [NÚCLEO]: Accesibilidad WCAG 2.1 AA
+### Requirement 15: Accesibilidad WCAG 2.1 AA [NÚCLEO]
 
 **User Story:** Como persona con discapacidad usuaria de la ONG o donante, quiero usar la aplicación con teclado, lector de pantalla y buena legibilidad, para acceder en igualdad de condiciones.
 
@@ -338,7 +353,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 13. WHEN la Interfaz muestra un mensaje de guardado correcto o de error, THE Interfaz SHALL anunciarlo en la Región_de_Estado en un plazo máximo de 1 segundo, sin mover el foco del teclado.
 14. WHERE el sistema operativo indica `prefers-reduced-motion: reduce`, THE Interfaz SHALL desactivar todas las animaciones y transiciones, de modo que ninguna información dependa de un movimiento.
 
-### Requisito 16 [NÚCLEO]: Formularios accesibles
+### Requirement 16: Formularios accesibles [NÚCLEO]
 
 **User Story:** Como persona usuaria de lector de pantalla o de teclado, quiero formularios claros con errores comprensibles, para completarlos sin ayuda.
 
@@ -346,7 +361,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 1. THE Interfaz SHALL asociar a cada campo de formulario una etiqueta `<label for>` visible en todo momento, también cuando el campo tiene el foco o contiene texto, de modo que ningún campo dependa del texto de marcador (placeholder) para identificarse.
 2. THE Interfaz SHALL indicar cada campo obligatorio con el texto "obligatorio" dentro de su etiqueta, sin depender solo del color ni de un asterisco.
-3. THE Interfaz SHALL declarar el atributo `autocomplete` con el valor estándar correspondiente en los campos de nombre y apellidos (`name`), razón social (`organization`), domicilio fiscal (`street-address`) y correo electrónico (`email`), cuando el formulario incluya alguno de ellos.
+3. THE Interfaz SHALL declarar el atributo `autocomplete` con el valor estándar correspondiente en los campos de nombre y apellidos (`name`), razón social (`organization`), dirección (`address-line1`), código postal (`postal-code`), municipio (`address-level2`) y correo electrónico (`email`), cuando el formulario incluya alguno de ellos.
 4. IF un campo del formulario no supera la validación, THEN THE Interfaz SHALL mostrar inmediatamente después del campo un mensaje de error en texto, que comience con la palabra "Error", asociarlo al campo con `aria-describedby`, marcar el campo con `aria-invalid="true"` y conservar el valor introducido.
 5. WHEN la persona usuaria envía un formulario con uno o más errores, THE Interfaz SHALL mostrar el Resumen_de_Errores encima del formulario, mover el foco a él, indicar el número de errores y listar un enlace por cada campo con error, en el mismo orden en que aparecen los campos, de modo que al activar un enlace el foco pase al campo correspondiente.
 6. WHEN la API devuelve un error de validación, THE Interfaz SHALL mostrar el mensaje de la API en el campo afectado cuando el error identifique un campo, o en el Resumen_de_Errores cuando no lo identifique, mover el foco al Resumen_de_Errores y conservar los valores introducidos.
@@ -355,7 +370,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 9. WHEN la API confirma que un formulario se ha guardado correctamente, THE Interfaz SHALL anunciar un mensaje de confirmación en español en la Región_de_Estado, sin mover el foco a la Región_de_Estado.
 10. IF el envío de un formulario falla por una causa distinta de la validación (la API no responde o devuelve un error del servidor), THEN THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje en español que indique que los datos no se han guardado y que se puede volver a intentar, y SHALL conservar los valores introducidos en el formulario.
 
-### Requisito 17 [NÚCLEO]: Diseño responsive
+### Requirement 17: Diseño responsive [NÚCLEO]
 
 **User Story:** Como persona usuaria de móvil o de escritorio, quiero que la aplicación se adapte a mi pantalla, para usarla desde cualquier dispositivo.
 
@@ -374,28 +389,29 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 *Solo se implementan cuando el núcleo (Requisitos 1 a 17) funciona.*
 
-### Requisito 18 [MEJORA]: Certificado anual por donante
+### Requirement 18: Certificado anual por donante [MEJORA]
 
 **User Story:** Como donante, quiero un único certificado con todas mis donaciones del año, para presentarlo con mi declaración del IRPF.
 
 #### Acceptance Criteria
 
-1. WHEN la persona usuaria elige un Donante y un Ejercicio (año de cuatro cifras) y solicita el Certificado_Anual, THE Interfaz SHALL mostrar el Certificado_Anual en una página propia con una Referencia_de_Certificado y con todas las Donaciones de ese Donante cuya fecha esté entre el 1 de enero y el 31 de diciembre de ese Ejercicio, ordenadas por fecha ascendente y, a igual fecha, por orden de registro.
-2. THE Certificado_Anual SHALL incluir el NIF y los datos de identificación del Donante (nombre y apellidos o razón social, y domicilio fiscal), el NIF y los datos de identificación de la Entidad (denominación y domicilio), la mención expresa de que la Entidad está incluida entre las entidades beneficiarias del mecenazgo reguladas en el título III de la Ley 49/2002, el destino que la Entidad dará a las Donaciones tomado de la ficha de la Entidad, la mención expresa del carácter irrevocable de las donaciones, la fecha de emisión y un espacio para la firma y el sello de la Entidad, con el mismo contenido que el Certificado_Individual (Requisito 9).
+1. WHEN la persona usuaria elige un Donante y un Ejercicio (año de cuatro cifras) y solicita el Certificado_Anual, THE Interfaz SHALL mostrar el Certificado_Anual en una página propia con su Referencia_de_Certificado, asignada según los criterios 11 y 14 a 19 del Requisito 9 y la misma cada vez que se solicite el Certificado_Anual del mismo Donante y el mismo Ejercicio, y con todas las Donaciones de ese Donante cuya fecha esté entre el 1 de enero y el 31 de diciembre de ese Ejercicio, ordenadas por fecha ascendente y, a igual fecha, por orden de registro.
+2. THE Certificado_Anual SHALL incluir el NIF y los datos de identificación del Donante (nombre y apellidos o razón social, y los tres campos del Domicilio_Fiscal: dirección, código postal y municipio), el NIF y los datos de identificación de la Entidad (denominación y domicilio), la mención expresa de que la Entidad está incluida entre las entidades beneficiarias del mecenazgo reguladas en el título III de la Ley 49/2002, el destino que la Entidad dará a las Donaciones tomado de la ficha de la Entidad, la mención expresa del carácter irrevocable de las donaciones, la fecha de emisión y un espacio para la firma y el sello de la Entidad, con el mismo contenido que el Certificado_Individual (Requisito 9).
 3. THE Certificado_Anual SHALL incluir, para cada Donación listada, la fecha en formato dd/mm/aaaa y el importe en EUR con formato es-ES, y SHALL incluir el importe total del Ejercicio en EUR con formato es-ES y el Ejercicio al que se refiere.
 4. FOR ALL Certificado_Anual, THE Aplicación SHALL mostrar un importe total igual a la suma exacta de los importes en Céntimos de las Donaciones listadas, sin diferencias de redondeo (propiedad de invariante).
 5. IF el Donante no tiene Donaciones en el Ejercicio elegido, THEN THE Interfaz SHALL mostrar un mensaje que indique el nombre del Donante y el Ejercicio sin Donaciones, anunciarlo en la Región_de_Estado y no ofrecer la emisión ni la impresión del Certificado_Anual.
 6. IF la Entidad no consta como acogida al Régimen_Fiscal_49_2002, THEN THE Interfaz SHALL no emitir el Certificado_Anual y SHALL mostrar un mensaje que explique que la ficha de la Entidad debe indicar la acogida a la Ley 49/2002.
 7. IF el Donante elegido no existe o el Ejercicio no es un año válido de cuatro cifras, THEN THE Interfaz SHALL no mostrar el Certificado_Anual y SHALL mostrar un mensaje de error que indique qué dato debe corregirse, sin perder la selección ya hecha.
 8. THE Interfaz SHALL ofrecer para el Certificado_Anual el botón de impresión y el comportamiento de impresión definidos para el Certificado_Individual (Requisito 10).
+9. WHEN se vuelve a emitir el Certificado_Anual de un Donante y un Ejercicio con Donaciones modificadas, añadidas o eliminadas desde la primera emisión, THE Interfaz SHALL mostrar la misma Referencia_de_Certificado con el contenido actualizado.
 
-### Requisito 19 [MEJORA]: Exportación del certificado a PDF en S3 con URL prefirmada
+### Requirement 19: Exportación del certificado a PDF en S3 con URL prefirmada [MEJORA]
 
 **User Story:** Como persona responsable de la ONG, quiero descargar el certificado en PDF desde un almacenamiento seguro, para enviarlo al donante sin exponer sus datos.
 
 #### Acceptance Criteria
 
-1. WHEN la persona usuaria solicita el PDF de un Certificado_Individual o de un Certificado_Anual existente, THE Generador_PDF SHALL generar un PDF que contenga los mismos campos y valores que la versión en pantalla: NIF y datos de identificación del Donante y de la Entidad, mención de que la Entidad es beneficiaria del mecenazgo, fecha e importe de cada Donación incluida, carácter irrevocable de la Donación y Referencia_de_Certificado, con importes en formato es-ES y fechas en formato dd/mm/aaaa.
+1. WHEN la persona usuaria solicita el PDF de un Certificado_Individual o de un Certificado_Anual existente, THE Generador_PDF SHALL generar un PDF que contenga los mismos campos y valores que la versión en pantalla: NIF y datos de identificación del Donante (incluidos dirección, código postal y municipio por separado) y de la Entidad, mención de que la Entidad es beneficiaria del mecenazgo, fecha e importe de cada Donación incluida, carácter irrevocable de la Donación y la misma Referencia_de_Certificado asignada a la versión en pantalla, con importes en formato es-ES y fechas en formato dd/mm/aaaa.
 2. WHEN el PDF está generado, THE API SHALL subirlo al Almacén_S3 con una clave opaca de la forma `certificados/<uuid>.pdf` que no contenga datos personales, y el nombre de archivo ofrecido en la descarga SHALL basarse solo en la Referencia_de_Certificado, sin datos personales.
 3. WHEN el PDF está guardado en el Almacén_S3, THE API SHALL devolver una URL_Prefirmada con una validez de 300 segundos, contados desde su emisión.
 4. THE API SHALL mantener el Almacén_S3 privado: no devolverá el nombre del bucket ni la URL pública de un objeto en ningún campo de sus respuestas salvo dentro de la propia URL_Prefirmada, y un objeto solicitado sin una URL_Prefirmada válida SHALL ser rechazado.
@@ -407,8 +423,9 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 10. WHEN el Generador_PDF y el Almacén_S3 están disponibles, THE API SHALL completar la generación, la subida y la devolución de la URL_Prefirmada en un máximo de 10 segundos desde que recibe la solicitud.
 11. IF el Generador_PDF no puede generar el PDF, THEN THE API SHALL responder con un error que indique que no se pudo generar el PDF, sin subir ningún objeto al Almacén_S3 y sin devolver ninguna URL_Prefirmada, y THE Interfaz SHALL mantener disponibles la versión en pantalla y la versión imprimible del Certificado.
 12. IF falla la eliminación de algún PDF del Almacén_S3 al eliminar un Donante, THEN THE API SHALL conservar el Donante y sus datos, SHALL responder con un error que indique que no se pudo completar el borrado y que se puede reintentar, y THE Interfaz SHALL anunciar ese error en la Región_de_Estado.
+13. WHEN la persona usuaria solicita el PDF de un Certificado ya emitido, o reintenta tras un fallo de generación o de subida, THE API SHALL usar en el PDF la Referencia_de_Certificado ya guardada para ese Certificado y SHALL no consumir ningún número del Contador_de_Certificados.
 
-### Requisito 20 [MEJORA]: Script de creación del bucket S3
+### Requirement 20: Script de creación del bucket S3 [MEJORA]
 
 **User Story:** Como desarrollador, quiero crear el bucket de certificados con un script repetible, para configurar la seguridad sin pasos manuales.
 
@@ -426,7 +443,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 10. IF el sufijo falta o no cumple el formato del criterio 1, las credenciales faltan o han caducado, o el nombre del bucket ya pertenece a otra cuenta, THEN THE Script_Bucket SHALL terminar con un error que indique la causa concreta, sin crear ni modificar ningún recurso.
 11. WHEN el Script_Bucket termina correctamente, THE Script_Bucket SHALL mostrar el nombre del bucket y la región us-east-1, y haber completado la ejecución en un máximo de 120 segundos.
 
-### Requisito 21 [MEJORA]: Histórico de donaciones por donante
+### Requirement 21: Histórico de donaciones por donante [MEJORA]
 
 **User Story:** Como persona responsable de la ONG, quiero ver el historial completo de cada donante, para atenderle y emitir sus certificados.
 
@@ -441,16 +458,16 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 7. IF la carga del histórico falla, THEN THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje de error que indique que no se pudo cargar el histórico, no mostrar totales parciales y ofrecer un botón para reintentar la carga.
 8. IF el Donante solicitado no existe, THEN THE Interfaz SHALL mostrar un mensaje que indique que el Donante no se encuentra y un enlace al listado de Donantes, sin mostrar histórico ni totales.
 
-### Requisito 22 [MEJORA]: Derechos RGPD del donante (extras)
+### Requirement 22: Derechos RGPD del donante (extras) [MEJORA]
 
 **User Story:** Como donante, quiero que la ONG pueda darme acceso a mis datos, entregármelos y borrarlos, para ejercer mis derechos RGPD.
 
 #### Acceptance Criteria
 
-1. WHEN la persona usuaria solicita la exportación de los datos de un Donante existente, THE API SHALL devolver con código HTTP 200 un fichero JSON en codificación UTF-8 que contenga el nombre o razón social, el NIF completo, el domicilio fiscal, la Naturaleza_Jurídica, el estado del Consentimiento, la fecha y hora del Consentimiento en formato ISO 8601, la Versión_de_Política y todas las Donaciones del Donante (fecha en formato ISO 8601, importe en Céntimos y forma de pago), y ningún dato de otros Donantes.
+1. WHEN la persona usuaria solicita la exportación de los datos de un Donante existente, THE API SHALL devolver con código HTTP 200 un fichero JSON en codificación UTF-8 que contenga el nombre o razón social, el NIF completo, el Domicilio_Fiscal en tres campos separados (dirección, código postal y municipio), la Naturaleza_Jurídica, el estado de la Aceptación_de_Política, la fecha y hora de la Aceptación_de_Política en formato ISO 8601, la Versión_de_Política y todas las Donaciones del Donante (fecha en formato ISO 8601, importe en Céntimos y forma de pago), y ningún dato de otros Donantes.
 2. FOR ALL Donantes con datos válidos, THE JSON exportado SHALL producir, tras analizarlo y volver a serializarlo, un objeto con los mismos campos, los mismos valores, los mismos tipos (los importes como números enteros de Céntimos) y las Donaciones en el mismo orden que el objeto original (propiedad de ida y vuelta).
 3. THE Interfaz SHALL mostrar en la ficha de cada Donante, como botones y con un área táctil mínima de 44 x 44 px, las acciones "Exportar datos de {nombre} (JSON)" y "Eliminar datos de {nombre}", donde {nombre} es el nombre o la razón social del Donante.
-4. WHEN la persona usuaria activa "Eliminar datos de {nombre}", THE Aplicación SHALL aplicar el comportamiento de los criterios 3, 4 y 6 del Requisito 4 (confirmación explícita, eliminación del Donante con su Consentimiento y todas sus Donaciones, y devolución del foco al botón que abrió el diálogo) y, cuando existan PDF generados para ese Donante en el Almacén_S3, el del criterio 9 del Requisito 19.
+4. WHEN la persona usuaria activa "Eliminar datos de {nombre}", THE Aplicación SHALL aplicar el comportamiento de los criterios 3, 4 y 6 del Requisito 4 (confirmación explícita, eliminación del Donante con su Aceptación_de_Política y todas sus Donaciones, y devolución del foco al botón que abrió el diálogo) y, cuando existan PDF generados para ese Donante en el Almacén_S3, el del criterio 9 del Requisito 19.
 5. WHEN la exportación termina correctamente, THE Interfaz SHALL iniciar la descarga del fichero JSON con un nombre que no contenga el nombre ni el NIF del Donante, y SHALL anunciar en la Región_de_Estado que la exportación se ha completado.
 6. IF el identificador del Donante cuya exportación se solicita no existe, THEN THE API SHALL devolver código HTTP 404 y el código de error `DONOR_NOT_FOUND`, sin devolver ningún fichero.
 7. IF la exportación falla por un error de la API o de la red, THEN THE Interfaz SHALL anunciar en la Región_de_Estado un mensaje de error que indique que la exportación no se ha completado y que se puede reintentar, SHALL mantener los datos del Donante sin cambios y no SHALL iniciar ninguna descarga.
@@ -461,7 +478,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 *Solo se implementa cuando el núcleo funciona.*
 
-### Requisito 23 [DESAFÍO]: Simulador de deducción en el IRPF
+### Requirement 23: Simulador de deducción en el IRPF [DESAFÍO]
 
 **User Story:** Como donante o persona responsable de la ONG, quiero estimar cuánto se deduce el donante en el IRPF, para valorar el efecto fiscal de sus donaciones.
 
@@ -485,14 +502,14 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 16. IF la base liquidable introducida no es un número, es menor o igual que 0, supera 999.999.999,99 EUR o tiene más de 2 decimales, THEN THE Interfaz SHALL no calcular, mostrar un Resumen_de_Errores y un mensaje de error asociado al campo que indique el formato y el rango válidos, y conservar los valores ya introducidos.
 17. IF la API no responde o devuelve un error al obtener las Donaciones del Donante, THEN THE Interfaz SHALL no mostrar ningún resultado, anunciar en la Región_de_Estado un mensaje de error que indique que no se ha podido realizar el cálculo y que se puede reintentar, y conservar el Donante, el Ejercicio y la base liquidable elegidos.
 
-### Requisito 24 [DESAFÍO]: Exportación CSV para el modelo 182
+### Requirement 24: Exportación CSV para el modelo 182 [DESAFÍO]
 
 **User Story:** Como persona responsable de la ONG, quiero exportar los datos de donativos de un ejercicio, para preparar la declaración informativa del modelo 182.
 
 #### Acceptance Criteria
 
 1. WHEN la persona usuaria elige un Ejercicio válido y solicita la exportación, THE Exportador_182 SHALL generar un fichero CSV con una fila de encabezados seguida de exactamente una fila por Donante que tenga al menos una Donación en ese Ejercicio, ordenadas por NIF en orden ascendente, y la Interfaz SHALL ofrecer su descarga con un nombre que incluya el Ejercicio y ningún dato personal.
-2. THE Exportador_182 SHALL incluir en cada fila, en este orden, el Ejercicio (4 dígitos), el NIF completo, los apellidos y nombre (o la razón social), el código de provincia (2 dígitos, "01" a "52", deducido de los dos primeros dígitos del código postal), la Naturaleza_Jurídica ("física" o "jurídica"), el importe total donado en el Ejercicio, el porcentaje de deducción aplicable y el indicador de recurrencia ("Sí" o "No"). El porcentaje de deducción aplicable de un Donante persona física es el porcentaje efectivo calculado por el Simulador_IRPF (Requisito 23.7), con dos decimales. El de un Donante persona jurídica queda vacío, porque el Simulador_IRPF no calcula su deducción (Requisito 23.9).
+2. THE Exportador_182 SHALL incluir en cada fila, en este orden, el Ejercicio (4 dígitos), el NIF completo, los apellidos y nombre (o la razón social), el Código_de_Provincia (2 dígitos, "01" a "52", deducido de los dos primeros dígitos del campo código postal del Domicilio_Fiscal del Donante, sin analizar la dirección ni el municipio), la Naturaleza_Jurídica ("física" o "jurídica"), el importe total donado en el Ejercicio, el porcentaje de deducción aplicable y el indicador de recurrencia ("Sí" o "No"). El porcentaje de deducción aplicable de un Donante persona física es el porcentaje efectivo calculado por el Simulador_IRPF (Requisito 23.7), con dos decimales. El de un Donante persona jurídica queda vacío, porque el Simulador_IRPF no calcula su deducción (Requisito 23.9).
 3. THE Exportador_182 SHALL calcular el indicador de recurrencia de cada Donante, con independencia de su Naturaleza_Jurídica, con la misma regla que el Simulador_IRPF (Requisito 23.5), de modo que un mismo Donante y Ejercicio den el mismo resultado en el CSV y en el simulador.
 4. THE Exportador_182 SHALL generar el CSV en UTF-8 con marca de orden de bytes (BOM), separador punto y coma, encabezados en español, e importes con dos decimales, coma decimal, sin separador de miles y sin símbolo de moneda. Los campos que contengan punto y coma, comillas dobles o saltos de línea irán entre comillas dobles, y las comillas dobles internas se duplicarán.
 5. FOR ALL Ejercicios, THE suma de los importes de la columna de importe total donado del CSV, calculada en Céntimos enteros, SHALL ser igual a la suma de las Donaciones de ese Ejercicio en la Base_de_Datos, con una diferencia de 0 Céntimos (propiedad de invariante).
@@ -501,7 +518,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 8. THE Interfaz SHALL mostrar, junto al botón de exportación y antes de la descarga, un texto que indique que el CSV es un fichero de apoyo y no el fichero oficial de presentación telemática, que los campos deben revisarse con el diseño de registro vigente de la Agencia Tributaria y que el fichero contiene NIF completos y debe guardarse con las mismas precauciones que cualquier dato personal.
 9. THE documento `design.md` SHALL contrastar las columnas del CSV con el diseño de registro oficial del Modelo_182 antes de implementar el Exportador_182, y SHALL dejar documentadas las diferencias que se mantengan (por ejemplo, el significado del porcentaje de deducción y del indicador de recurrencia).
 10. IF el Ejercicio introducido no es un número entero de 4 dígitos entre 2000 y el año de la fecha actual (ambos incluidos), THEN THE Interfaz SHALL mostrar un error de validación junto al campo, asociado a él y recogido en el Resumen_de_Errores, y no solicitar la exportación a la API.
-11. IF el código postal de un Donante incluido en la exportación no produce un código de provincia entre "01" y "52", THEN THE Exportador_182 SHALL dejar vacío el código de provincia de esa fila, mantener la fila en el CSV, y la Interfaz SHALL mostrar en la Región_de_Estado un aviso con los Donantes afectados (nombre o razón social y NIF parcialmente oculto).
+11. IF el campo código postal de un Donante incluido en la exportación no produce un Código_de_Provincia entre "01" y "52", THEN THE Exportador_182 SHALL dejar vacío el Código_de_Provincia de esa fila, mantener la fila en el CSV, y la Interfaz SHALL mostrar en la Región_de_Estado un aviso con los Donantes afectados (nombre o razón social y NIF parcialmente oculto).
 12. IF la generación del CSV falla, THEN THE Interfaz SHALL mostrar en la Región_de_Estado un mensaje de error que indique que no se ha podido generar el fichero y que se puede reintentar, no ofrecer ningún fichero parcial y conservar el Ejercicio elegido.
 
 ---
@@ -510,7 +527,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 *Solo si da tiempo. No forma parte del alcance obligatorio ni condiciona la evaluación del núcleo.*
 
-### Requisito 25 [OPCIONAL]: Plantilla CloudFormation con VPC y endpoint de S3
+### Requirement 25: Plantilla CloudFormation con VPC y endpoint de S3 [OPCIONAL]
 
 **User Story:** Como desarrollador, quiero una plantilla que despliegue la aplicación en una red privada, para que S3 solo sea accesible desde esa red.
 
@@ -529,7 +546,7 @@ Los textos legales de la aplicación (aviso legal, política de privacidad, info
 
 Los requisitos no funcionales de accesibilidad, diseño responsive, protección de datos y seguridad están definidos como requisitos del núcleo: accesibilidad (15 y 16), responsive (17), protección de datos (5, 14 y 22) y seguridad (12 y 13). Los demás se concretan a continuación.
 
-### Requisito 26 [NÚCLEO]: Rendimiento básico
+### Requirement 26: Rendimiento básico [NÚCLEO]
 
 **User Story:** Como persona usuaria, quiero que la aplicación responda con rapidez, para trabajar con fluidez durante la demostración.
 
@@ -541,15 +558,15 @@ Los requisitos no funcionales de accesibilidad, diseño responsive, protección 
 4. WHILE la Interfaz espera una respuesta de la API durante más de 1 segundo, THE Interfaz SHALL mostrar un indicador de carga con texto visible ("Cargando…" o equivalente) y anunciarlo en la Región_de_Estado.
 5. IF la API no responde en un plazo de 10 segundos, THEN THE Interfaz SHALL mostrar un mensaje de error comprensible que indique que el servidor no responde y ofrezca reintentar la acción, y SHALL conservar los datos que la persona usuaria había introducido en el formulario.
 
-### Requisito 27 [NÚCLEO]: Pruebas y comprobaciones de calidad
+### Requirement 27: Pruebas y comprobaciones de calidad [NÚCLEO]
 
 **User Story:** Como persona evaluadora, quiero ver pruebas automáticas y una lista de comprobación, para confiar en la validez del certificado y en la accesibilidad.
 
 #### Acceptance Criteria
 
-1. THE repositorio SHALL incluir pruebas con Vitest para el Validador_NIF, la conversión de importes a Céntimos, la generación del contenido del Certificado y los controladores de la API, con estas coberturas mínimas: (a) el Validador_NIF, al menos un NIF válido y uno no válido de cada tipo (DNI, NIE y CIF); (b) la conversión a Céntimos, al menos un importe con dos decimales, uno sin decimales, el mínimo de 0,01 EUR y el máximo de 1.000.000,00 EUR; (c) el contenido del Certificado, la presencia de NIF y datos de identificación del Donante y de la Entidad, la mención de beneficiaria del mecenazgo, la fecha, el importe y el carácter irrevocable de la Donación; (d) cada controlador de la API, al menos un caso de éxito y un caso de entrada no válida.
+1. THE repositorio SHALL incluir pruebas con Vitest para el Validador_NIF, la conversión de importes a Céntimos, la generación del contenido del Certificado y los controladores de la API, con estas coberturas mínimas: (a) el Validador_NIF, al menos un NIF válido y uno no válido de cada tipo (DNI, NIE y CIF); (b) la conversión a Céntimos, al menos un importe con dos decimales, uno sin decimales, el mínimo de 0,01 EUR y el máximo de 1.000.000,00 EUR; (c) el contenido del Certificado, la presencia de NIF y datos de identificación del Donante (con dirección, código postal y municipio por separado) y de la Entidad, la mención de beneficiaria del mecenazgo, la fecha, el importe, el carácter irrevocable de la Donación y una Referencia_de_Certificado con el formato `CERT-AAAA-NNNNNN`; (d) cada controlador de la API, al menos un caso de éxito y un caso de entrada no válida, incluido el rechazo del alta de Donante con código `POLICY_ACK_REQUIRED` cuando falta la Aceptación_de_Política; (e) la asignación de la Referencia_de_Certificado, con casos de primera emisión, reemisión del mismo Certificado y cambio de Ejercicio.
 2. WHERE se implementan los Requisitos 23 y 24, THE repositorio SHALL incluir pruebas basadas en propiedades con fast-check para el Simulador_IRPF y el Exportador_182, que comprueben como mínimo que (a) la deducción calculada nunca es negativa ni superior a la Base_de_Deducción, y (b) el total exportado de cada Donante en un Ejercicio coincide con la suma de sus Donaciones de ese Ejercicio.
-3. THE repositorio SHALL incluir pruebas basadas en propiedades con fast-check para el Validador_NIF y para el formato de importes y fechas (Requisitos 2 y 8), que comprueben como mínimo que (a) todo NIF generado con formato y dígito o letra de control correctos es aceptado, (b) todo NIF con el dígito o letra de control alterado es rechazado, (c) formatear un importe en es-ES y volver a convertirlo a Céntimos devuelve el valor original, y (d) convertir una fecha de ISO 8601 a dd/mm/aaaa y de vuelta devuelve la fecha original. Cada propiedad SHALL ejecutarse con al menos 100 casos generados.
+3. THE repositorio SHALL incluir pruebas basadas en propiedades con fast-check para el Validador_NIF y para el formato de importes y fechas (Requisitos 2 y 8), que comprueben como mínimo que (a) todo NIF generado con formato y dígito o letra de control correctos es aceptado, (b) todo NIF con el dígito o letra de control alterado es rechazado, (c) formatear un importe en es-ES y volver a convertirlo a Céntimos devuelve el valor original, (d) convertir una fecha de ISO 8601 a dd/mm/aaaa y de vuelta devuelve la fecha original, y (e) para toda secuencia generada de solicitudes de certificados, con reemisiones repetidas y en cualquier orden, las referencias asignadas en cada Ejercicio son únicas y consecutivas desde 000001 (Requisito 9, criterio 18). Cada propiedad SHALL ejecutarse con al menos 100 casos generados.
 4. THE repositorio SHALL usar solo datos ficticios en todas las pruebas, con NIF de formato válido pero inventados y sin datos personales reales de ninguna persona.
 5. THE README SHALL incluir las instrucciones para arrancar la Aplicación y una lista de comprobación de accesibilidad y de diseño responsive con los pasos de: navegación con Tab y Mayús+Tab, contraste y foco visible, 320 px y zoom al 200 %, y resultado de axe sin errores graves. Cada paso SHALL indicar qué se comprueba y el resultado esperado.
 6. WHEN se prueba cada página de la Interfaz con axe-core, THE Interfaz SHALL mostrar cero infracciones de impacto serio o crítico.
