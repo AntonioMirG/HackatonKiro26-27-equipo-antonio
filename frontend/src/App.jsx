@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import AnnualCertificatePage from './pages/AnnualCertificatePage.jsx';
 import CertificatePage from './pages/CertificatePage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import DonatePage from './pages/DonatePage.jsx';
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="donaciones" element={<DonationsPage />} />
         <Route path="donaciones/nueva" element={<DonationFormPage />} />
         <Route path="donaciones/:id/editar" element={<DonationFormPage />} />
+        <Route path="certificados/anual/:donorId/:year" element={<AnnualCertificatePage />} />
         <Route path="certificados/:donationId" element={<CertificatePage />} />
         <Route path="aviso-legal" element={<AvisoLegalPage />} />
         <Route path="privacidad" element={<PrivacidadPage />} />

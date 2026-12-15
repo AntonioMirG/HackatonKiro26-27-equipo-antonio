@@ -4,18 +4,18 @@ import { useLoad } from '../hooks/useLoad.js';
 import CertificateView from './CertificateView.jsx';
 import LoadState from './LoadState.jsx';
 
-const BLOCKING = ['ENTITY_NOT_ELIGIBLE', 'ENTITY_INCOMPLETE', 'DONATION_NOT_FOUND', 'CERTIFICATE_NOT_FOUND'];
+const BLOCKING = ['ENTITY_NOT_ELIGIBLE', 'ENTITY_INCOMPLETE', 'DONATION_NOT_FOUND', 'CERTIFICATE_NOT_FOUND', 'DONOR_NOT_FOUND', 'NO_DONATIONS_IN_YEAR', 'VALIDATION_ERROR'];
 
 /**
  * Carga un certificado y ofrece imprimirlo. Si no se puede emitir, explica el motivo y no muestra controles.
- * @param {{path: string, demo?: boolean, backTo: string, backLabel: string}} props
+ * @param {{path: string, demo?: boolean, backTo: string, backLabel: string, title?: string}} props
  */
-export default function CertificateScreen({ path, demo, backTo, backLabel }) {
+export default function CertificateScreen({ path, demo, backTo, backLabel, title = 'Certificado de donación' }) {
   const { data: cert, loading, error, reload } = useLoad(() => api(path), [path]);
   const blocked = error && BLOCKING.includes(error.code);
   return (
     <>
-      <h1>Certificado de donación</h1>
+      <h1>{title}</h1>
       {blocked ? (
         <div role="alert" className="notice">
           <p className="mb-2 font-semibold">{error.message}</p>

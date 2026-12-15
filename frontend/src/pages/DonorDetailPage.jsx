@@ -20,6 +20,8 @@ export default function DonorDetailPage() {
   const [failure, setFailure] = useState('');
   const count = donations.data ? donations.data.filter((x) => x.donorId === Number(id)).length : 0;
   const opener = useRef(null);
+  // Ejercicios con donaciones cobradas: de cada uno se puede emitir el certificado anual.
+  const years = [...new Set((donations.data ?? []).filter((x) => x.donorId === Number(id) && x.status === 'paid').map((x) => x.date.slice(0, 4)))].sort().reverse();
 
   async function remove() {
     try {
@@ -46,6 +48,16 @@ export default function DonorDetailPage() {
             <dt className="font-bold">Versión de la política</dt><dd>{d.policyVersion}</dd>
             <dt className="font-bold">Donaciones registradas</dt><dd>{count}</dd>
           </dl>
+          {years.length > 0 && (
+            <section aria-labelledby="anuales" className="mb-4">
+              <h2 id="anuales">Certificados anuales</h2>
+              <ul className="flex flex-wrap gap-2">
+                {years.map((y) => (
+                  <li key={y}><Link to={`/certificados/anual/${d.id}/${y}`} className="btn btn-secondary">Certificado anual {y} de {name(d)}</Link></li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="flex flex-wrap gap-2">
             <Link to={`/donaciones/nueva?donor=${d.id}`} className="btn btn-primary">Registrar donación de {name(d)}</Link>
             <Link to={`/donantes/${d.id}/editar`} className="btn btn-secondary">Editar {name(d)}</Link>

@@ -239,11 +239,11 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
 
 ### BLOQUE 2 — Mejoras (Requisitos 18-22). Solo si el núcleo funciona
 
-- [ ] 17. Certificado anual por donante
-  - [ ] 17.1 Servicio y endpoint del certificado anual
+- [x] 17. Certificado anual por donante
+  - [x] 17.1 Servicio y endpoint del certificado anual
     - Extender `certificateContent.js` con la variante anual (donaciones del ejercicio por fecha ascendente, total en céntimos) y `GET /api/donors/:id/annual-certificate?year=` con `getOrAssign` anual. Errores sin consumir número: ejercicio inválido (400), donante inexistente (404), entidad no acogida (409) y ejercicio sin donaciones. Pruebas de contenido y de controlador, y reemisión con la misma referencia tras cambiar donaciones.
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.9, 9.14, 9.15, 9.17, 27.1_
-  - [ ] 17.2 Página del certificado anual
+  - [x] 17.2 Página del certificado anual
     - `/certificados/anual/:donorId/:year` con selector de donante y ejercicio, reutiliza `CertificateView` (tabla con `<caption>`), botón de imprimir y repetición de la cabecera de la tabla en cada página impresa.
     - _Requirements: 18.1, 18.5, 18.7, 18.8, 10.8_
   - [ ]* 17.3 Pruebas de propiedades del certificado anual
