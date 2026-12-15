@@ -101,19 +101,19 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 5: Validación de donaciones**
     - **Validates: Requirements 6.4, 6.5, 6.6, 8.9, 12.3**
 
-- [ ] 7. Referencia correlativa y certificado individual
-  - [ ] 7.1 `services/certificateRef.js` con pruebas
+- [x] 7. Referencia correlativa y certificado individual
+  - [x] 7.1 `services/certificateRef.js` con pruebas
     - `getOrAssign` en una transacción de better-sqlite3 (`INSERT ... ON CONFLICT DO UPDATE ... RETURNING`), formato `CERT-AAAA-NNNNNN`, reemisión sin consumir número y contador que no retrocede al borrar.
     - Pruebas: primera emisión, reemisión del mismo certificado, cambio de ejercicio y borrado sin reutilizar número.
     - _Requirements: 9.11, 9.14, 9.15, 9.16, 9.19, 27.1_
-  - [ ] 7.2 `services/certificateContent.js` con pruebas
+  - [x] 7.2 `services/certificateContent.js` con pruebas
     - Modelo de vista del certificado individual (entidad, donante con NIF completo y domicilio en 3 campos, mención del título III de la Ley 49/2002, fecha `dd/mm/aaaa`, importe es-ES, destino sin modificar, irrevocabilidad, fecha de emisión y referencia).
     - Pruebas: presencia de todos los campos, formato de referencia y destino copiado tal cual.
     - _Requirements: 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 27.1_
-  - [ ] 7.3 `GET /api/donations/:id/certificate`
+  - [x] 7.3 `GET /api/donations/:id/certificate`
     - Comprueba antes de asignar referencia: id entero positivo y existente (404 `DONATION_NOT_FOUND`), entidad acogida (409 `ENTITY_NOT_ELIGIBLE`) y entidad completa (422 `ENTITY_INCOMPLETE` con la lista de campos que faltan). Después llama a `getOrAssign` y devuelve el modelo de vista. Prueba de controlador con los casos de éxito y de error, y comprobación de que los errores no consumen número.
     - _Requirements: 9.1, 9.9, 9.10, 9.12, 9.15, 9.17, 27.1_
-  - [ ]* 7.4 Pruebas de propiedades del certificado
+  - [x]* 7.4 Pruebas de propiedades del certificado
     - **Property 7: Contenido del certificado individual**
     - **Property 8: Unicidad y correlatividad de la referencia**
     - **Property 9: Reemisión estable y número no reutilizable**
