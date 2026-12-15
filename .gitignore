@@ -9,6 +9,8 @@ credentials
 # Bases de datos locales
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 
 # Dependencias y builds

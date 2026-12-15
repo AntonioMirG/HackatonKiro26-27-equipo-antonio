@@ -31,17 +31,17 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Comprobar que `.gitignore` excluye `.env`, `.env.*` (salvo `.env.example`), `*.db`, `node_modules` y credenciales de AWS, y que `.env.example` declara todas las variables (`AWS_*` vacías, `AWS_REGION=us-east-1`, `FRONTEND_ORIGIN`, `S3_BUCKET`).
     - _Requirements: 13.1, 13.2_
 
-- [ ] 2. Base del backend
-  - [ ] 2.1 App Express con seguridad base y logger
+- [x] 2. Base del backend
+  - [x] 2.1 App Express con seguridad base y logger
     - `config.js` (lee variables de entorno; el arranque falla con mensaje claro si falta `FRONTEND_ORIGIN`), `app.js`, `server.js`, `middleware/security.js` (helmet, CORS solo a `FRONTEND_ORIGIN`, `express.json({ limit: '100kb' })`) y `logger.js` (solo método, ruta sin parámetros y estado; sin NIF, nombres, IP, URL prefirmadas ni credenciales).
     - _Requirements: 12.1, 12.7, 13.3, 13.4, 13.5, 13.6, 13.7, 13.10, 13.12_
-  - [ ] 2.2 `errorHandler` y formato común de error
+  - [x] 2.2 `errorHandler` y formato común de error
     - `AppError(code, status, message, fields?)`, middleware 404 JSON bajo `/api`, manejo de JSON inválido (`INVALID_JSON`), cuerpo grande (`PAYLOAD_TOO_LARGE`) y 500 `INTERNAL_ERROR` genérico sin trazas ni datos personales.
     - _Requirements: 12.2, 12.6, 12.7, 12.8, 13.7, 13.12_
-  - [ ] 2.3 Conexión SQLite y esquema
+  - [x] 2.3 Conexión SQLite y esquema
     - `db/connection.js` (`PRAGMA foreign_keys = ON`, WAL, ruta `data/app.db`, BD en memoria para tests), `db/schema.sql` con las 5 tablas del diseño (`entity`, `donors`, `donations`, `certificate_counters`, `certificates`) y `db/migrate.js` que crea el esquema si no existe sin tocar datos existentes.
     - _Requirements: 11.7, 12.5_
-  - [ ] 2.4 Pruebas de la base del backend
+  - [x] 2.4 Pruebas de la base del backend
     - supertest: cabeceras helmet, CORS permitido y denegado, 413 con cuerpo > 100 kB, 400 con JSON inválido, 404 JSON en ruta inexistente y 500 genérico sin detalles.
     - _Requirements: 12.2, 12.6, 12.7, 12.8, 13.4, 13.5, 13.6, 13.12_
 
