@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Revisar accesibilidad al guardar .jsx",
+  "description": "Al guardar un componente o página React (.jsx), revisa que cumple las reglas de accesibilidad WCAG 2.1 AA del proyecto (steering accesibilidad.md y estilo-visual.md).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["frontend/src/**/*.jsx"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Se ha guardado un fichero .jsx. Revisa SOLO ese fichero con las reglas de .kiro/steering/accesibilidad.md y estilo-visual.md y comprueba: (1) cada campo de formulario tiene <label for> visible y 'obligatorio' en texto si lo es, con aria-invalid y aria-describedby ante errores; (2) un único <h1> por página y sin saltos de encabezado; (3) botones para acciones y enlaces para navegar, con texto descriptivo que incluya el nombre cuando se refiera a una persona; (4) imágenes y SVG con texto alternativo o alt vacío si son decorativas; (5) nada que dependa solo del color, sin outline:none sin sustituto y sin tamaños de fuente en px; (6) tablas con <caption> y <th scope>; (7) mensajes de estado en la región aria-live y foco gestionado en modales y cambios de página; (8) contraste: texto blanco sobre #D82C2C en el botón primario, #A9B2B1 solo sobre fondo oscuro #1A1A1A y #5A6362 como texto secundario sobre blanco. Si encuentras un incumplimiento, corrígelo con el cambio mínimo y explica el motivo en una frase por cada corrección. Si todo cumple, responde solo 'Accesibilidad OK'. No modifiques otros ficheros ni la lógica del componente."
+  }
+}
