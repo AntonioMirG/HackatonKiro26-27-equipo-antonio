@@ -1,12 +1,15 @@
 import { Router } from 'express';
+import { entityRoutes } from './entity.js';
+import { donorRoutes } from './donors.js';
 
 /**
  * Router principal bajo /api. Cada tarea de API registra aquí sus rutas.
- * @param {object} _ctx Dependencias compartidas (db, config).
+ * @param {{db: import('better-sqlite3').Database, config: object}} ctx Dependencias compartidas.
  * @returns {import('express').Router}
  */
-export function buildRouter(_ctx) {
+export function buildRouter(ctx) {
   const router = Router();
-  // Las rutas de entidad, donantes, donaciones, certificados, públicas y panel se añaden en las tareas 4 a 9.
+  router.use('/entity', entityRoutes(ctx));
+  router.use('/donors', donorRoutes(ctx));
   return router;
 }

@@ -71,18 +71,18 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Éxito (guardar y releer los 8 campos), NIF inválido, campo vacío, longitud excedida y correo o teléfono inválidos.
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 28.5, 27.1_
 
-- [ ] 5. API de donantes
-  - [ ] 5.1 Validación, alta y listado
+- [x] 5. API de donantes
+  - [x] 5.1 Validación, alta y listado
     - `POST /api/donors`: exige `policyAck === true` (`POLICY_ACK_REQUIRED`), valida NIF (`INVALID_NIF`), nombre y apellidos o razón social según la naturaleza, domicilio en 3 campos (código postal de 5 dígitos), descarta campos extra, y fija `policy_ack_at` (ISO UTC) y `policy_version` en el servidor. Un NIF repetido responde 409 `DUPLICATE_NIF`.
     - `GET /api/donors`: orden es-ES con `Intl.Collator`, NIF enmascarado y número de donaciones. La búsqueda sin tildes se hace en la Interfaz (tarea 12.2).
     - _Requirements: 3.1, 3.2, 3.5, 3.6, 3.7, 3.8, 3.11, 5.4, 5.5, 5.7, 5.8, 5.9_
-  - [ ] 5.2 Ficha, edición y baja
+  - [x] 5.2 Ficha, edición y baja
     - `GET /api/donors/:id` (NIF completo), `PUT` (misma validación y unicidad, ignorando el propio NIF; sin tocar la aceptación de política) y `DELETE` (204, cascada de donaciones y certificados en una transacción). Id inexistente: 404 `DONOR_NOT_FOUND`.
     - _Requirements: 3.9, 4.1, 4.2, 4.4, 4.5, 4.7_
-  - [ ] 5.3 Pruebas del controlador de donantes
+  - [x] 5.3 Pruebas del controlador de donantes
     - Alta correcta (201 y campos de política), `POLICY_ACK_REQUIRED`, `INVALID_NIF`, 409, 400 con un mensaje por campo, 404, edición, baja en cascada y SQL con comillas tratado como texto.
     - _Requirements: 3.1, 3.5, 3.6, 3.7, 3.11, 4.2, 4.4, 4.5, 12.5, 27.1_
-  - [ ]* 5.4 Pruebas de propiedades de donantes
+  - [x]* 5.4 Pruebas de propiedades de donantes
     - **Property 6: Alta de donante sin reconocimiento de lectura**
     - **Property 11: NIF enmascarado**
     - **Validates: Requirements 3.8, 3.11, 5.4, 29.9**
