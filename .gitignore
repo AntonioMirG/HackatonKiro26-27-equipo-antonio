@@ -1,0 +1,23 @@
+# Secretos y credenciales (nunca al repositorio)
+.env
+.env.*
+!.env.example
+*.pem
+credentials
+.aws/
+
+# Bases de datos locales
+*.db
+*.db-journal
+*.sqlite
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Logs y sistema
+*.log
+.DS_Store
+Thumbs.db
