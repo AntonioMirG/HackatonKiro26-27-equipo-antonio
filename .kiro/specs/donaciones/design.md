@@ -22,6 +22,7 @@ Decisiones principales:
 | Base jurídica: obligación legal (art. 6.1.c RGPD). La casilla solo reconoce la lectura | Req. 5, 14. No se usa "consentimiento" |
 | Área de gestión sin autenticación (prototipo local); zona pública limitada por IP | Supuestos de los requisitos |
 | Pago público simulado, sin pasarela | Req. 29.1 |
+| La donación pública nace `pending` y no emite certificado; el certificado y su referencia se emiten tras el cobro (`status = 'paid'`) | Req. 29.2, 29.10-29.12, 9.20. El contador de referencias solo avanza con donaciones cobradas |
 
 ## Architecture
 
@@ -69,7 +70,8 @@ frontend/src/
 | `services/certificateRef.js` | Asigna o recupera `CERT-AAAA-NNNNNN` de forma atómica | 9.11-9.19 |
 | `services/certificateContent.js` | Construye el modelo de vista del certificado (lo usan la Interfaz y el PDF) | 9, 18, 19.1 |
 | `services/token.js` | Token público `crypto.randomBytes(32).toString('base64url')` (256 bits, 43 caracteres) | 29.3 |
-| `services/publicDonation.js` | Alta pública en una sola transacción: donante + donación + certificado + token | 29.2 |
+| `services/publicDonation.js` | Alta pública en una sola transacción: donante + donación pendiente (`status = 'pending'`) con `public_token`; no emite certificado ni asigna referencia | 29.2 |
+| `services/certificateIssue.js` | Emite el certificado individual (`PAYMENT_PENDING` si la donación está pendiente, antes de asignar referencia) y resuelve el token público: `pending` o `issued` | 9.20, 29.4, 29.10 |
 | `services/dashboard.js` | Totales y agregados del panel, en céntimos | 30 |
 | `middleware/errorHandler.js` | Cuerpo de error común; 500 genérico sin trazas ni datos personales | 12, 13.7 |
 | `middleware/rateLimit.js` | 10 peticiones/min por IP en rutas públicas; no registra la IP | 29.7 |
@@ -95,6 +97,7 @@ Todas las respuestas de error: `{ "error": { "code": "MAYUSCULAS_GUION_BAJO", "m
 | `DONOR_ALREADY_REGISTERED` | 409 | NIF repetido en alta pública (mensaje genérico) |
 | `DUPLICATE_NIF` | 409 | NIF repetido en gestión |
 | `ENTITY_NOT_ELIGIBLE` | 409 | Entidad sin acogida a la Ley 49/2002 |
+| `PAYMENT_PENDING` | 409 | Certificado de gestión solicitado para una donación pendiente de cobro (no consume número) |
 | `RATE_LIMITED` | 429 | Más de 10 peticiones/min por IP (con `Retry-After`) |
 | `STORAGE_UNAVAILABLE` | 503 | Credenciales AWS ausentes o caducadas (bloque 2) |
 | `INTERNAL_ERROR` | 500 | Error no previsto; mensaje genérico |
@@ -107,13 +110,14 @@ Todas las respuestas de error: `{ "error": { "code": "MAYUSCULAS_GUION_BAJO", "m
 | `GET /donors` | Listado ordenado es-ES, NIF enmascarado, nº de donaciones | | 3.8-3.10 |
 | `POST /donors` | Alta con `policyAck`; fecha y versión de política las pone el servidor; descarta campos extra | 400, 409 `DUPLICATE_NIF` | 3, 5 |
 | `GET/PUT/DELETE /donors/:id` | Ficha con NIF completo, edición, baja en cascada (204) | 404 `DONOR_NOT_FOUND` | 3.9, 4 |
-| `GET/POST /donations` · `?year=` | Listado (fecha desc, alta desc) y alta | 400 códigos de donación, 404 `DONOR_NOT_FOUND` | 6, 7 |
+| `GET/POST /donations` · `?year=` | Listado (fecha desc, alta desc; incluye `status`) y alta (nace `paid`) | 400 códigos de donación, 404 `DONOR_NOT_FOUND` | 6, 7 |
 | `GET/PUT/DELETE /donations/:id` | Consulta, edición (200), baja (204) | 404 `DONATION_NOT_FOUND` | 7 |
-| `GET /donations/:id/certificate` | Certificado individual; asigna referencia la primera vez | 404, 409 `ENTITY_NOT_ELIGIBLE`, 422 `ENTITY_INCOMPLETE` | 9, 10 |
+| `POST /donations/:id/collect` | Marca la donación como cobrada (`status = 'paid'`, idempotente); 200 con la donación | 404 `DONATION_NOT_FOUND` | 29.11, 29.13 |
+| `GET /donations/:id/certificate` | Certificado individual de una donación cobrada; asigna referencia la primera vez | 404, 409 `PAYMENT_PENDING`/`ENTITY_NOT_ELIGIBLE`, 422 `ENTITY_INCOMPLETE` | 9, 10 |
 | `GET /public/entity` | Datos públicos de la entidad y `policyVersion`, sin datos personales | | 28 |
-| `POST /public/donations` | Donante + donación (fecha de hoy Europe/Madrid) + certificado + token en una transacción; 201 con `reference` y `token` | 400, 409 `DONOR_ALREADY_REGISTERED`/`ENTITY_NOT_ELIGIBLE`, 429 | 29 |
-| `GET /public/certificates/:token` | Certificado individual por token | 404 `CERTIFICATE_NOT_FOUND`, 429 | 29.4-29.5 |
-| `GET /dashboard?year=` | Totales, por Ejercicio, por mes, por forma de pago, últimas 5 | 400 | 30 |
+| `POST /public/donations` | Donante + donación pendiente (fecha de hoy Europe/Madrid, `status = 'pending'`, `public_token`) en una transacción; 201 con `{ status: 'pending', token }`, sin referencia ni certificado | 400, 409 `DONOR_ALREADY_REGISTERED`/`ENTITY_NOT_ELIGIBLE`, 429 | 29 |
+| `GET /public/certificates/:token` | Donación pendiente: 200 `{ status: 'pending', donations: [{ date, dateEs, amountEs }] }` sin datos personales. Donación cobrada: 200 `{ status: 'issued', ...certificado }`, asignando la referencia la primera vez | 404 `CERTIFICATE_NOT_FOUND` (token inexistente o mal formado), 409 `ENTITY_NOT_ELIGIBLE`, 422 `ENTITY_INCOMPLETE`, 429 | 29.4-29.5, 29.10 |
+| `GET /dashboard?year=` | Totales, por Ejercicio, por mes, por forma de pago, últimas 5; solo donaciones cobradas (`status = 'paid'`) | 400 | 30 |
 | *Bloque 2* `GET /donors/:id/history` | Donaciones, totales por Ejercicio y acumulado | 404 | 21 |
 | *Bloque 2* `GET /donors/:id/annual-certificate?year=` | Certificado anual (misma referencia en reemisiones) | 400, 404, 409 | 18 |
 | *Bloque 2* `GET /donors/:id/export` | JSON de datos del donante (RGPD) | 404 | 22 |
@@ -121,7 +125,9 @@ Todas las respuestas de error: `{ "error": { "code": "MAYUSCULAS_GUION_BAJO", "m
 | *Bloque 3* `GET /donors/:id/irpf?year=&taxableBase=` | Cálculo del simulador | 400, 404 | 23 |
 | *Bloque 3* `GET /model182.csv?year=` | CSV UTF-8 con BOM | 400 | 24 |
 
-Reglas de las rutas públicas: el `rateLimit` se aplica a `POST /public/donations` y `GET /public/certificates/:token`; el token se valida con `^[A-Za-z0-9_-]{43}$` antes de consultar la BD; el cuerpo del alta pública no acepta `date` (se ignora).
+Reglas de las rutas públicas: el `rateLimit` se aplica a `POST /public/donations` y `GET /public/certificates/:token`; el token se valida con `^[A-Za-z0-9_-]{43}$` antes de consultar la BD; el cuerpo del alta pública no acepta `date` (se ignora). Un token con formato inválido o inexistente da siempre el mismo 404 genérico. Las rutas de gestión (`/donations/:id/collect`) no llevan `rateLimit`.
+
+Ciclo de vida de una donación pública: `POST /public/donations` (`pending`, sin certificado) → la ONG pulsa "Marcar como cobrada" (`POST /donations/:id/collect`, `paid`) → la primera consulta del certificado (por token o por `/donations/:id/certificate`) asigna `CERT-AAAA-NNNNNN` y las siguientes devuelven la misma. El panel (30), el CSV del modelo 182 (24) y el simulador (23) filtran `status = 'paid'`.
 
 ### Servicios con algoritmo (pseudocódigo imprescindible)
 
@@ -220,12 +226,12 @@ El CSV es un fichero de apoyo y no se presenta ante la AEAT (Req. 24.8). El form
 | Ruta | Página | Acceso | Req. |
 |---|---|---|---|
 | `/` | Página pública: logo SVG ficticio, misión, contacto, enlace "Donar" | Público | 28 |
-| `/donar` | Formulario público de donación con pago simulado y confirmación | Público | 29 |
-| `/certificado/:token` | Certificado individual y botón de imprimir | Público | 29.4, 10 |
+| `/donar` | Formulario público de donación con pago simulado; la confirmación indica "pendiente de cobro" y ofrece el enlace "Ver mi certificado" | Público | 29.1-29.3 |
+| `/certificado/:token` | Aviso de donación pendiente de cobro (`status: 'pending'`) o certificado individual con botón de imprimir (`status: 'issued'`) | Público | 29.4, 29.10, 10 |
 | `/aviso-legal`, `/privacidad` | Textos legales (borrador orientativo generado con Kiro) | Público | 14 |
 | `/entidad` | Ficha de la entidad | Gestión | 1, 28.4 |
 | `/donantes`, `/donantes/nuevo`, `/donantes/:id` | Listado con búsqueda, alta, ficha con edición y baja | Gestión | 3-5 |
-| `/donaciones`, `/donaciones/nueva` | Listado con filtro por Ejercicio, alta y edición | Gestión | 6, 7 |
+| `/donaciones`, `/donaciones/nueva` | Listado con filtro por Ejercicio, columna "Estado" ("Pendiente de cobro" / "Cobrada"), botón "Marcar como cobrada la donación de {nombre}" en las pendientes, alta y edición | Gestión | 6, 7, 29.11-29.12 |
 | `/certificados/:donationId` | Certificado individual de gestión | Gestión | 9, 10 |
 | `/panel` | Panel de impacto | Gestión | 30 |
 | *B2/B3* `/certificados/anual/:donorId/:year`, `/simulador`, `/modelo-182` | Anual, simulador, exportación CSV | Gestión | 18, 23, 24 |
@@ -259,13 +265,15 @@ SQLite (`db/schema.sql`), `PRAGMA foreign_keys = ON`, `PRAGMA journal_mode = WAL
 |---|---|
 | `entity` | `id INTEGER PK CHECK(id=1)` (fila única), `name`, `nif`, `address`, `purpose` (destino de las donaciones), `regime_49_2002 INTEGER CHECK IN (0,1)`, `mission`, `contact_email`, `contact_phone`, `updated_at` |
 | `donors` | `id INTEGER PK`, `first_name`, `last_name` (nulos si persona jurídica), `company_name` (nulo si física), `nif TEXT NOT NULL UNIQUE` (normalizado), `nature CHECK IN ('física','jurídica')`, `address`, `postal_code CHECK(length=5 AND GLOB '[0-9]*')`, `municipality`, `policy_ack INTEGER NOT NULL CHECK(policy_ack=1)`, `policy_ack_at TEXT NOT NULL` (ISO 8601 UTC), `policy_version TEXT NOT NULL`, `created_at`. Sin teléfono, correo ni fecha de nacimiento (minimización) |
-| `donations` | `id INTEGER PK`, `donor_id NOT NULL REFERENCES donors(id) ON DELETE CASCADE`, `donated_on TEXT NOT NULL` (aaaa-mm-dd), `amount_cents INTEGER NOT NULL CHECK(amount_cents BETWEEN 1 AND 100000000)`, `payment_method CHECK IN ('transferencia','tarjeta','domiciliacion','efectivo','bizum')`, `created_at`. Índices en `donor_id` y `donated_on` |
+| `donations` | `id INTEGER PK`, `donor_id NOT NULL REFERENCES donors(id) ON DELETE CASCADE`, `donated_on TEXT NOT NULL` (aaaa-mm-dd), `amount_cents INTEGER NOT NULL CHECK(amount_cents BETWEEN 1 AND 100000000)`, `payment_method CHECK IN ('transferencia','tarjeta','domiciliacion','efectivo','bizum')`, `status TEXT NOT NULL DEFAULT 'paid' CHECK IN ('pending','paid')` (las de gestión nacen `paid`; las públicas, `pending`), `public_token TEXT` (solo alta pública; índice único parcial `ux_donations_token` donde no es nulo), `created_at`. Índices en `donor_id` y `donated_on` |
 | `certificate_counters` | `year INTEGER PK`, `last_number INTEGER NOT NULL` |
-| `certificates` | `id INTEGER PK`, `reference TEXT NOT NULL UNIQUE`, `kind CHECK IN ('individual','annual')`, `year INTEGER NOT NULL`, `donation_id REFERENCES donations(id) ON DELETE CASCADE`, `donor_id REFERENCES donors(id) ON DELETE CASCADE`, `public_token TEXT UNIQUE` (solo alta pública), `pdf_key TEXT` (bloque 2), `issued_at`. `CHECK` que exige `donation_id` para `individual` y `donor_id` para `annual`. Índices únicos parciales: `(donation_id)` y `(donor_id, year)` |
+| `certificates` | `id INTEGER PK`, `reference TEXT NOT NULL UNIQUE`, `kind CHECK IN ('individual','annual')`, `year INTEGER NOT NULL`, `donation_id REFERENCES donations(id) ON DELETE CASCADE`, `donor_id REFERENCES donors(id) ON DELETE CASCADE`, `public_token TEXT UNIQUE` (sin uso en el flujo público: el token vive en `donations.public_token`; la columna se conserva solo por compatibilidad con bases ya creadas), `pdf_key TEXT` (bloque 2), `issued_at`. `CHECK` que exige `donation_id` para `individual` y `donor_id` para `annual`. Índices únicos parciales: `(donation_id)` y `(donor_id, year)` |
 
 Notas de modelo:
 
-- La Referencia no contiene datos personales ni deriva de ids. El token es independiente de ella.
+- La Referencia no contiene datos personales ni deriva de ids. El token es independiente de ella y existe desde el alta, antes de que haya referencia.
+- `db/migrate.js` añade `status` y `public_token` a `donations` en bases creadas antes del cambio (las filas existentes quedan `paid`) y crea el índice único del token.
+- Solo `status = 'paid'` entra en panel, modelo 182 y simulador; el número de donantes del panel es `COUNT(DISTINCT donor_id)` sobre donaciones cobradas.
 - `DELETE FROM donors WHERE id=?` borra en cascada donaciones y certificados en una operación (Req. 4.4). Antes, en el bloque 2, se leen los `pdf_key` para borrarlos de S3; si S3 falla se aborta y el donante se conserva (Req. 19.12).
 - Lectura de cifras: el servicio devuelve `amountCents` y `date` ISO; la Interfaz formatea.
 - Seed (`db/seed.js`): 10 donantes (con al menos un DNI, un NIE y dos CIF, según el Req. 11.4), unas 50 donaciones en tres Ejercicios, transacción única y `INSERT ... ON CONFLICT DO NOTHING` por NIF para ser idempotente; solo imprime recuentos y NIF enmascarados. Cabecera: "Todos los datos son ficticios".
@@ -314,7 +322,7 @@ La prueba basada en propiedades se aplica solo a la lógica pura (validador, for
 **Validates: Requirements 9.15, 9.19, 18.1, 18.9**
 
 ### Property 10: Certificado anual, histórico y panel suman sin diferencias
-*Para todo* conjunto de donaciones: (a) el total del certificado anual es la suma exacta en céntimos de las donaciones listadas, ordenadas por fecha ascendente; (b) el total acumulado del histórico es igual a la suma de los totales por Ejercicio y a la suma de todas las donaciones; (c) en el panel, la suma de los 12 meses de un Ejercicio es su total, y las sumas por forma de pago y por Ejercicio son iguales al total recaudado; la donación media es el total entre el número de donaciones, redondeado al céntimo.
+*Para todo* conjunto de donaciones: (a) el total del certificado anual es la suma exacta en céntimos de las donaciones listadas, ordenadas por fecha ascendente; (b) el total acumulado del histórico es igual a la suma de los totales por Ejercicio y a la suma de todas las donaciones; (c) en el panel, la suma de los 12 meses de un Ejercicio es su total, y las sumas por forma de pago y por Ejercicio son iguales al total recaudado; la donación media es el total entre el número de donaciones, redondeado al céntimo; el panel solo cuenta donaciones cobradas.
 **Validates: Requirements 18.3, 18.4, 21.5, 30.1, 30.2, 30.6**
 
 ### Property 11: NIF enmascarado
@@ -338,8 +346,8 @@ La prueba basada en propiedades se aplica solo a la lógica pura (validador, for
 **Validates: Requirements 22.1, 22.2**
 
 ### Property 16: Token público
-*Para todo* lote de tokens generados, cada uno decodifica a al menos 16 bytes (43 caracteres base64url) y no hay duplicados; *para toda* cadena arbitraria que no sea un token existente, `GET /public/certificates/:token` responde 404 `CERTIFICATE_NOT_FOUND` sin datos del donante.
-**Validates: Requirements 29.3, 29.5, 27.1**
+*Para todo* lote de tokens generados, cada uno decodifica a al menos 16 bytes (43 caracteres base64url) y no hay duplicados; *para toda* cadena arbitraria que no sea un token existente, `GET /public/certificates/:token` responde 404 `CERTIFICATE_NOT_FOUND` sin datos del donante; y *para todo* token de una donación pendiente la respuesta es `status: 'pending'` sin datos personales y sin avanzar el contador de referencias.
+**Validates: Requirements 29.3, 29.5, 29.10, 27.1**
 
 ### Property 17: CSV del modelo 182 correcto y seguro
 *Para todo* conjunto de donantes y donaciones de un Ejercicio, al parsear el CSV generado: hay una fila por donante con donaciones, ordenadas por NIF; la suma de la columna de importe en céntimos es igual a la suma de las donaciones del Ejercicio; ningún campo de texto empieza por `=`, `+`, `-`, `@`, tabulador ni retorno de carro, y los campos con `;`, comillas o saltos de línea hacen ida y vuelta.
@@ -352,6 +360,7 @@ La prueba basada en propiedades se aplica solo a la lógica pura (validador, for
 | Validación (campo) | 400 con código del campo y `error.fields` | `ErrorSummary` enfocado, `aria-invalid`, valores conservados, anuncio en `StatusRegion` |
 | Recurso inexistente | 404 con código específico, mensaje en español | Mensaje con enlace al listado o a `/` |
 | Conflicto (NIF repetido, entidad no acogida) | 409; en la zona pública mensajes genéricos sin revelar datos | Mensaje anunciado; en `/donar` se conserva el formulario salvo la casilla |
+| Donación pendiente de cobro | Certificado de gestión: 409 `PAYMENT_PENDING`, sin consumir número. Token público: 200 `{ status: 'pending' }` sin datos personales | Listado: botón de cobro en lugar del enlace al certificado. `/certificado/:token`: aviso "pendiente de cobro" |
 | Entidad incompleta o no acogida (certificado) | 422 `ENTITY_INCOMPLETE` o 409 `ENTITY_NOT_ELIGIBLE` antes de asignar referencia | Lista de datos que faltan y enlace a `/entidad`; sin controles de imprimir |
 | JSON inválido, tipo incorrecto, cuerpo > 100 kB | 400 / 415 / 413 con el cuerpo común | Mensaje genérico reintentable |
 | Límite de peticiones | 429 `RATE_LIMITED` + `Retry-After`, sin registrar la IP | Mensaje con el tiempo de espera |
@@ -395,5 +404,5 @@ Todos los datos de prueba son ficticios (NIF con formato válido e inventados). 
 | 23 | `services/irpf.js`, `SimulatorPage` | P12, P13, P14 |
 | 24 | `services/model182.js`, `Model182Page` | P17 |
 | 27 | Todas las pruebas y el README | Ejecución con `vitest --run` |
-| 28, 29 | `public.js`, `publicDonation.js`, `token.js`, `PublicHome`, `DonatePage` | P6, P16, controlador |
+| 28, 29 | `public.js`, `publicDonation.js`, `certificateIssue.js`, `token.js`, `donationController.collect`, `PublicHome`, `DonatePage`, `CertificateScreen`, `DonationsPage` | P6, P16, controlador (`backend/test/collect.test.js`) |
 | 30 | `services/dashboard.js`, `DashboardPage`, `BarChart` | P10 |

@@ -125,13 +125,13 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Pruebas: longitud mínima de 128 bits, unicidad en un lote, formato inválido y petición 11 con 429.
     - _Requirements: 29.3, 29.7, 27.1_
   - [x] 8.2 `GET /api/public/entity` y `POST /api/public/donations`
-    - `public.js` devuelve los datos públicos de la entidad y `policyVersion`, sin datos personales. `services/publicDonation.js` crea en una sola transacción donante, donación (fecha de hoy en Europe/Madrid, ignorando la del cliente) y certificado con referencia y token (anidado con `getOrAssign`). Responde 201 con `reference` y `token`. Errores: `DONOR_ALREADY_REGISTERED` 409 genérico, `ENTITY_NOT_ELIGIBLE` 409, validaciones 400. Si algo falla no se guarda nada ni se consume número.
+    - `public.js` devuelve los datos públicos de la entidad y `policyVersion`, sin datos personales. `services/publicDonation.js` crea en una sola transacción donante y donación pendiente de cobro (`status = 'pending'`, fecha de hoy en Europe/Madrid ignorando la del cliente, `public_token` en `donations`). Responde 201 con `{ status: 'pending', token }`, sin referencia ni certificado (ver la nota del cobro al final). Errores: `DONOR_ALREADY_REGISTERED` 409 genérico, `ENTITY_NOT_ELIGIBLE` 409, validaciones 400. Si algo falla no se guarda nada ni se consume número.
     - _Requirements: 28.1, 29.2, 29.3, 29.6, 29.8, 29.9_
   - [x] 8.3 `GET /api/public/certificates/:token`
-    - Valida el formato del token antes de consultar la BD. Token inexistente o malformado: 404 `CERTIFICATE_NOT_FOUND` con mensaje genérico y sin datos. Aplica `rateLimit`.
-    - _Requirements: 29.4, 29.5, 29.7_
+    - Valida el formato del token antes de consultar la BD. Token inexistente o malformado: 404 `CERTIFICATE_NOT_FOUND` con mensaje genérico y sin datos. Donación pendiente: 200 `{ status: 'pending', donations: [...] }` sin datos personales. Donación cobrada: 200 `{ status: 'issued', ...certificado }`, con la referencia asignada la primera vez. Aplica `rateLimit`.
+    - _Requirements: 29.4, 29.5, 29.7, 29.10_
   - [x] 8.4 Pruebas de los controladores públicos
-    - Alta pública correcta (201, certificado y token), `POLICY_ACK_REQUIRED`, `INVALID_NIF`, 409 por NIF repetido y por entidad no acogida, atomicidad con fallo inyectado, 404 por token desconocido y 429 en la petición 11.
+    - Alta pública correcta (201, `status: 'pending'` y token, sin certificado ni número consumido), `POLICY_ACK_REQUIRED`, `INVALID_NIF`, 409 por NIF repetido y por entidad no acogida, atomicidad con fallo inyectado, 404 por token desconocido y 429 en la petición 11.
     - _Requirements: 29.2, 29.5, 29.6, 29.7, 29.8, 29.9, 27.1_
   - [x]* 8.5 Pruebas de propiedades del token
     - **Property 16: Token público**
@@ -206,11 +206,11 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Logo SVG propio con `alt` que contiene la denominación, `<h1>` con la denominación, misión, correo y teléfono, avisos por dato ausente, enlace "Donar" (44 x 44 px) y pie legal. Si la API falla: mensaje, "Reintentar", y se mantienen "Donar" y el pie. Sin recursos de terceros, cookies ni almacenamiento local.
     - _Requirements: 28.1, 28.2, 28.3, 28.6, 28.7, 28.8, 28.9, 13.8_
   - [x] 14.2 Página `/donar` y confirmación
-    - Formulario con los campos de donante, importe y forma de pago, capa informativa, casilla sin marcar y el texto "Pago simulado: no se realizará ningún cargo real" antes del botón. Tras el 201: confirmación con enlace "Ver y descargar mi certificado", anuncio en `StatusRegion` y foco en el `<h1>`. Maneja `DONOR_ALREADY_REGISTERED`, `ENTITY_NOT_ELIGIBLE`, `RATE_LIMITED` y errores de validación con `ErrorSummary`.
+    - Formulario con los campos de donante, importe y forma de pago, capa informativa, casilla sin marcar y el texto "Pago simulado: no se realizará ningún cargo real" antes del botón. Tras el 201: confirmación que indica "pendiente de cobro", con enlace "Ver mi certificado", anuncio en `StatusRegion` y foco en el `<h1>`. Maneja `DONOR_ALREADY_REGISTERED`, `ENTITY_NOT_ELIGIBLE`, `RATE_LIMITED` y errores de validación con `ErrorSummary`.
     - _Requirements: 29.1, 29.2, 29.3, 29.6, 29.7, 29.8, 29.9, 5.1, 5.2, 5.3_
   - [x] 14.3 Página `/certificado/:token`
-    - Reutiliza `CertificateView` y los controles de impresión con `GET /api/public/certificates/:token`. Token desconocido: mismo mensaje genérico con enlace a `/`.
-    - _Requirements: 29.4, 29.5, 10.1, 10.2_
+    - Reutiliza `CertificateView` y los controles de impresión con `GET /api/public/certificates/:token`. Con `status: 'pending'` muestra el aviso de pendiente de cobro en lugar del certificado. Token desconocido: mismo mensaje genérico con enlace a `/`.
+    - _Requirements: 29.4, 29.5, 29.10, 10.1, 10.2_
   - [ ]* 14.4 Pruebas axe de la zona pública
     - `/`, `/donar` (con errores y confirmación) y `/certificado/:token` sin infracciones serias o críticas.
     - _Requirements: 27.6_
@@ -356,6 +356,7 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
 - Los Bloques 2, 3 y 4 solo se empiezan cuando el punto de control 16 está en verde.
 - En la tarea 21.3 se añade una variante pública del PDF por token, que no está en la tabla de endpoints de `design.md`, para cubrir el botón "Descargar PDF" de `/certificado/:token` (Req. 29.4).
 - La búsqueda de donantes se hace en la Interfaz sobre el listado que devuelve la API (Req. 3.10).
+- **Cambio acordado: cobro de las donaciones públicas (ya implementado, sin renumerar tareas).** Las donaciones de `/donar` (Req. 29) ya no emiten certificado al donar: nacen `pending` (campo `donations.status`; las de gestión nacen `paid`) y la columna `donations.public_token` guarda el token. El certificado y la referencia `CERT-AAAA-NNNNNN` se emiten cuando la ONG las marca como cobradas con `POST /api/donations/:id/collect` (botón "Marcar como cobrada la donación de {nombre}" en `/donaciones`, que añade la columna "Estado"). Efectos en las tareas ya hechas: 8.2 y 8.3 (respuestas `pending`/`issued`), 8.4 y la prueba `backend/test/collect.test.js` (cobro, `PAYMENT_PENDING` 409 y exclusión del panel), 9 y 15 (el panel solo cuenta donaciones cobradas), 14.2 y 14.3 (confirmación y aviso de pendiente) y el certificado de gestión de la tarea 7 (`GET /api/donations/:id/certificate` responde 409 `PAYMENT_PENDING` sin consumir número). `db/migrate.js` añade las columnas a bases antiguas. Las tareas 23 y 25 (simulador y CSV del modelo 182) deben filtrar `status = 'paid'` (Req. 23.18 y 24.13). Requisitos afectados: 9.20, 29.2-29.4, 29.10-29.14, 30.1, 30.4, 30.7, 23.18, 24.13 y 27.1(g).
 
 ## Task Dependency Graph
 
