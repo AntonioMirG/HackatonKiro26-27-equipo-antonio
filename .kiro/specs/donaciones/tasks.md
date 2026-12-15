@@ -170,20 +170,20 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - `FormField`, `ErrorSummary`, `Modal`, `DataTable`, `Layout` y las páginas legales sin infracciones serias o críticas.
     - _Requirements: 27.6_
 
-- [ ] 12. Páginas de gestión
-  - [ ] 12.1 Página `/entidad`
+- [x] 12. Páginas de gestión
+  - [x] 12.1 Página `/entidad`
     - Formulario con los 8 campos, casilla "Acogida al régimen fiscal de la Ley 49/2002" con texto de estado ("Acogida" o "No acogida"), `ErrorSummary`, anuncios en `StatusRegion`, aviso con los datos que faltan y enlace a la ficha.
     - _Requirements: 1.1, 1.7, 1.8, 1.9, 1.11, 1.12, 28.4, 28.6_
-  - [ ] 12.2 Donantes: listado, búsqueda y alta
+  - [x] 12.2 Donantes: listado, búsqueda y alta
     - `/donantes` con `DataTable` (nombre o razón social, NIF enmascarado, nº de donaciones), búsqueda sin tildes en menos de 1 s con anuncio del número de coincidencias y mensaje de lista vacía con enlace al alta. `/donantes/nuevo` con campos según la naturaleza del NIF (al salir del campo), domicilio en 3 campos, capa informativa RGPD justo antes del botón y casilla "He leído la política de privacidad" sin marcar y con "obligatorio". La casilla no se conserva tras un error.
     - _Requirements: 3.2, 3.3, 3.4, 3.8, 3.10, 3.12, 5.1, 5.2, 5.3, 5.7, 5.10, 5.11_
-  - [ ] 12.3 Ficha, edición y baja de donante
+  - [x] 12.3 Ficha, edición y baja de donante
     - `/donantes/:id` con NIF completo, fecha de aceptación (dd/mm/aaaa) y versión de política, edición con la misma validación y baja con `Modal` (nombre y nº de donaciones, foco inicial en "Cancelar", vuelve al `<h1>` del listado tras eliminar).
     - _Requirements: 3.9, 3.13, 4.3, 4.6, 4.8, 4.9, 5.6_
-  - [ ] 12.4 Donaciones: listado, filtro y baja
+  - [x] 12.4 Donaciones: listado, filtro y baja
     - `/donaciones` con `DataTable` (fecha, donante, importe es-ES, forma de pago), filtro por ejercicio con "Todos los ejercicios" por defecto, mensaje de lista vacía anunciado, baja con `Modal` y enlace "Ver certificado de {nombre}".
     - _Requirements: 7.1, 7.2, 7.4, 7.6, 7.8_
-  - [ ] 12.5 Donaciones: formulario de alta y edición
+  - [x] 12.5 Donaciones: formulario de alta y edición
     - `/donaciones/nueva` y edición con donante (preseleccionado desde la ficha), fecha, importe en notación es-ES y forma de pago. Valida en cliente (importe con más de 2 decimales o no numérico), anuncia "importe y fecha" al guardar, conserva los valores ante errores o timeout y avisa si no hay donantes.
     - _Requirements: 6.2, 6.3, 6.9, 6.10, 6.11, 6.12, 6.13, 7.3, 7.7, 8.8_
   - [ ]* 12.6 Pruebas axe de las páginas de gestión
