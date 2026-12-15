@@ -119,21 +119,21 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 9: Reemisión estable y número no reutilizable**
     - **Validates: Requirements 9.2, 9.11, 9.15, 9.18, 9.19, 27.3**
 
-- [ ] 8. API pública
-  - [ ] 8.1 `services/token.js` y `middleware/rateLimit.js` con pruebas
+- [x] 8. API pública
+  - [x] 8.1 `services/token.js` y `middleware/rateLimit.js` con pruebas
     - Token con `crypto.randomBytes(32).toString('base64url')` (43 caracteres) y validación `^[A-Za-z0-9_-]{43}$`. Límite de 10 peticiones por minuto por IP, 429 `RATE_LIMITED` con `Retry-After`, sin registrar la IP.
     - Pruebas: longitud mínima de 128 bits, unicidad en un lote, formato inválido y petición 11 con 429.
     - _Requirements: 29.3, 29.7, 27.1_
-  - [ ] 8.2 `GET /api/public/entity` y `POST /api/public/donations`
+  - [x] 8.2 `GET /api/public/entity` y `POST /api/public/donations`
     - `public.js` devuelve los datos públicos de la entidad y `policyVersion`, sin datos personales. `services/publicDonation.js` crea en una sola transacción donante, donación (fecha de hoy en Europe/Madrid, ignorando la del cliente) y certificado con referencia y token (anidado con `getOrAssign`). Responde 201 con `reference` y `token`. Errores: `DONOR_ALREADY_REGISTERED` 409 genérico, `ENTITY_NOT_ELIGIBLE` 409, validaciones 400. Si algo falla no se guarda nada ni se consume número.
     - _Requirements: 28.1, 29.2, 29.3, 29.6, 29.8, 29.9_
-  - [ ] 8.3 `GET /api/public/certificates/:token`
+  - [x] 8.3 `GET /api/public/certificates/:token`
     - Valida el formato del token antes de consultar la BD. Token inexistente o malformado: 404 `CERTIFICATE_NOT_FOUND` con mensaje genérico y sin datos. Aplica `rateLimit`.
     - _Requirements: 29.4, 29.5, 29.7_
-  - [ ] 8.4 Pruebas de los controladores públicos
+  - [x] 8.4 Pruebas de los controladores públicos
     - Alta pública correcta (201, certificado y token), `POLICY_ACK_REQUIRED`, `INVALID_NIF`, 409 por NIF repetido y por entidad no acogida, atomicidad con fallo inyectado, 404 por token desconocido y 429 en la petición 11.
     - _Requirements: 29.2, 29.5, 29.6, 29.7, 29.8, 29.9, 27.1_
-  - [ ]* 8.5 Pruebas de propiedades del token
+  - [x]* 8.5 Pruebas de propiedades del token
     - **Property 16: Token público**
     - **Validates: Requirements 29.3, 29.5, 27.1**
 

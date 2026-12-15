@@ -4,6 +4,7 @@ import { entityRepo } from '../db/repositories/entityRepo.js';
 import { AppError } from '../errors.js';
 import { certificateRefService } from './certificateRef.js';
 import { buildIndividualCertificate } from './certificateContent.js';
+import { isValidTokenFormat } from './token.js';
 import { todayMadrid } from './dates.js';
 
 const REQUIRED = { name: 'denominación', nif: 'NIF', address: 'domicilio', purpose: 'destino de las donaciones' };
@@ -47,4 +48,25 @@ export function issueIndividualCertificate(db, donationId) {
     kind: 'individual', donationId, year: Number(donation.date.slice(0, 4)),
   });
   return buildIndividualCertificate({ entity, donor, donation, reference, issuedOn: todayMadrid() });
+}
+/**
+ * Devuelve el certificado individual al que da acceso un token público.
+ * Un token con formato inválido o inexistente da siempre el mismo 404 genérico (sin revelar datos).
+ * @param {import('better-sqlite3').Database} db
+ * @param {unknown} token
+ * @returns {object} Modelo de vista del certificado.
+ * @throws {AppError} CERTIFICATE_NOT_FOUND (404), ENTITY_INCOMPLETE o ENTITY_NOT_ELIGIBLE.
+ */
+export function certificateByToken(db, token) {
+  const notFound = () => new AppError('CERTIFICATE_NOT_FOUND', 404, 'No se encontró el certificado. Comprueba el enlace.');
+  if (!isValidTokenFormat(token)) throw notFound();
+  const row = db
+    .prepare("SELECT reference, donation_id FROM certificates WHERE kind = 'individual' AND public_token = ?")
+    .get(token);
+  if (!row) throw notFound();
+  const donation = donationRepo(db).findById(row.donation_id);
+  const entity = entityRepo(db).get();
+  assertEntityCanIssue(entity);
+  const donor = donorRepo(db).findById(donation.donorId);
+  return buildIndividualCertificate({ entity, donor, donation, reference: row.reference, issuedOn: todayMadrid() });
 }
