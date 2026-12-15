@@ -4,6 +4,18 @@ import path from 'node:path';
 
 const backendDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** Versión de la política de privacidad vigente si no se indica otra. */
+export const DEFAULT_POLICY_VERSION = '2026-12-15';
+
+/**
+ * Ruta absoluta de la base de datos (relativa a la raíz del repositorio, donde vive data/).
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string}
+ */
+export function resolveDbPath(env = process.env) {
+  return path.resolve(backendDir, '..', env.DB_PATH ?? 'data/app.db');
+}
+
 /**
  * Carga backend/.env si existe (sin pisar variables ya definidas en el entorno).
  * Las credenciales de AWS se leen siempre de variables de entorno, nunca del código.
@@ -26,9 +38,8 @@ export function loadConfig(env = process.env) {
   }
   return {
     port: Number(env.PORT) || 3001,
-    // La ruta relativa se resuelve desde la raíz del repositorio, donde vive data/.
-    dbPath: path.resolve(backendDir, '..', env.DB_PATH ?? 'data/app.db'),
+    dbPath: resolveDbPath(env),
     frontendOrigin,
-    policyVersion: env.POLICY_VERSION ?? '2026-12-15',
+    policyVersion: env.POLICY_VERSION ?? DEFAULT_POLICY_VERSION,
   };
 }

@@ -145,11 +145,11 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 10 (apartado c): los totales por mes, por forma de pago y por ejercicio suman el total**
     - **Validates: Requirements 30.1, 30.2, 30.6, 27.3**
 
-- [ ] 10. Seed ficticio idempotente
-  - [ ] 10.1 `db/seed.js` y `npm run seed`
+- [x] 10. Seed ficticio idempotente
+  - [x] 10.1 `db/seed.js` y `npm run seed`
     - Cabecera en las 10 primeras líneas: "Todos los datos son ficticios". Entidad acogida a la Ley 49/2002 (con misión y contacto ficticios), 10 donantes (≥1 DNI, ≥1 NIE, 2 CIF, con NIF válidos e inventados), unas 50 donaciones en 3 ejercicios consecutivos, un donante recurrente con total creciente y >250 EUR por ejercicio, otro no recurrente y uno con 2 o más donaciones en un mismo ejercicio. Transacción única, `ON CONFLICT DO NOTHING` por NIF, crea el esquema si falta y solo imprime recuentos y NIF enmascarados.
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.6, 11.8, 11.9, 11.10_
-  - [ ] 10.2 Pruebas del seed
+  - [x] 10.2 Pruebas del seed
     - Con BD en memoria: crea los recuentos esperados, todos los NIF superan `nif.js`, y una segunda ejecución no cambia recuentos ni contenido.
     - _Requirements: 11.1, 11.2, 11.5, 27.4_
 
