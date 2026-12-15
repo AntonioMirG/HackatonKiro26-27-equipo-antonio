@@ -87,17 +87,17 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 11: NIF enmascarado**
     - **Validates: Requirements 3.8, 3.11, 5.4, 29.9**
 
-- [ ] 6. API de donaciones
-  - [ ] 6.1 Alta y listado
+- [x] 6. API de donaciones
+  - [x] 6.1 Alta y listado
     - `validateDonation` (`INVALID_DATE`, `INVALID_AMOUNT`, `INVALID_PAYMENT_METHOD`, `DONOR_NOT_FOUND` 404), `POST /api/donations` (201) y `GET /api/donations?year=` (fecha desc y alta desc, con nombre del donante).
     - _Requirements: 6.1, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 7.1, 7.2, 12.3_
-  - [ ] 6.2 Consulta, edición y baja
+  - [x] 6.2 Consulta, edición y baja
     - `GET`, `PUT` (200, mismas validaciones, conserva el id) y `DELETE` (204) en `/api/donations/:id`. Id inexistente: 404 `DONATION_NOT_FOUND`.
     - _Requirements: 7.3, 7.4, 7.5, 7.7_
-  - [ ] 6.3 Pruebas del controlador de donaciones
+  - [x] 6.3 Pruebas del controlador de donaciones
     - Éxito, cada código de error (fecha, importe, forma de pago, donante), límites de 1 y 100.000.000 céntimos, fecha de hoy válida, edición, baja y filtro por ejercicio.
     - _Requirements: 6.4, 6.5, 6.6, 6.7, 7.2, 7.3, 7.4, 7.5, 27.1_
-  - [ ]* 6.4 Pruebas de propiedades de validación de donaciones
+  - [x]* 6.4 Pruebas de propiedades de validación de donaciones
     - **Property 5: Validación de donaciones**
     - **Validates: Requirements 6.4, 6.5, 6.6, 8.9, 12.3**
 

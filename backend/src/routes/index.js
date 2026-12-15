@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { entityRoutes } from './entity.js';
 import { donorRoutes } from './donors.js';
+import { donationRoutes } from './donations.js';
 
 /**
  * Router principal bajo /api. Cada tarea de API registra aquí sus rutas.
@@ -11,5 +12,6 @@ export function buildRouter(ctx) {
   const router = Router();
   router.use('/entity', entityRoutes(ctx));
   router.use('/donors', donorRoutes(ctx));
+  router.use('/donations', donationRoutes(ctx));
   return router;
 }
