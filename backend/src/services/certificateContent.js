@@ -12,13 +12,14 @@ export const LEGAL_TEXTS = {
 const donorName = (d) => (d.nature === 'física' ? `${d.firstName} ${d.lastName}` : d.companyName);
 
 /**
- * Construye el modelo de vista del certificado individual (lo usan la Interfaz y el PDF).
+ * Modelo de vista común al certificado individual y al anual: los dos comparten plantilla.
  * Incluye valores en bruto (céntimos, ISO) y ya formateados (es-ES, dd/mm/aaaa).
- * @param {{entity: object, donor: object, donation: object, reference: string, issuedOn: string}} input
  */
-export function buildIndividualCertificate({ entity, donor, donation, reference, issuedOn }) {
+function buildCertificate({ kind, year, entity, donor, donations, reference, issuedOn, legal }) {
+  const total = donations.reduce((sum, d) => sum + d.amountCents, 0);
   return {
-    kind: 'individual',
+    kind,
+    year,
     reference,
     issuedOn,
     issuedOnEs: isoToEs(issuedOn),
@@ -27,14 +28,33 @@ export function buildIndividualCertificate({ entity, donor, donation, reference,
       name: donorName(donor), nif: donor.nif, nature: donor.nature,
       address: donor.address, postalCode: donor.postalCode, municipality: donor.municipality,
     },
-    donations: [{
-      date: donation.date, dateEs: isoToEs(donation.date),
-      amountCents: donation.amountCents, amountEs: formatCents(donation.amountCents),
-    }],
-    totalCents: donation.amountCents,
-    totalEs: formatCents(donation.amountCents),
+    donations: donations.map((d) => ({
+      date: d.date, dateEs: isoToEs(d.date), amountCents: d.amountCents, amountEs: formatCents(d.amountCents),
+    })),
+    // El total es la suma exacta en céntimos de las donaciones listadas (req. 18.4).
+    totalCents: total,
+    totalEs: formatCents(total),
     // El destino se copia tal cual de la ficha de la entidad (req. 9.6).
     purpose: entity.purpose,
-    legal: LEGAL_TEXTS,
+    legal,
   };
+}
+
+/**
+ * Certificado individual de una donación.
+ * @param {{entity: object, donor: object, donation: object, reference: string, issuedOn: string}} input
+ */
+export function buildIndividualCertificate({ entity, donor, donation, reference, issuedOn }) {
+  return buildCertificate({
+    kind: 'individual', year: Number(donation.date.slice(0, 4)), entity, donor, donations: [donation], reference, issuedOn, legal: LEGAL_TEXTS,
+  });
+}
+
+/**
+ * Certificado anual: agrupa las donaciones cobradas de un donante en un ejercicio.
+ * @param {{entity: object, donor: object, donations: object[], year: number, reference: string, issuedOn: string}} input
+ */
+export function buildAnnualCertificate({ entity, donor, donations, year, reference, issuedOn }) {
+  const legal = { ...LEGAL_TEXTS, irrevocable: 'Las donaciones tienen carácter irrevocable, sin perjuicio de lo establecido en el Código Civil.' };
+  return buildCertificate({ kind: 'annual', year, entity, donor, donations, reference, issuedOn, legal });
 }

@@ -1,4 +1,5 @@
 import { issueIndividualCertificate } from '../services/certificateIssue.js';
+import { issueAnnualCertificate } from '../services/certificateAnnual.js';
 import { AppError } from '../errors.js';
 import { positiveInt } from './validation.js';
 
@@ -9,6 +10,11 @@ export function certificateController({ db }) {
       const id = positiveInt(req.params.id);
       if (!id) throw new AppError('DONATION_NOT_FOUND', 404, 'No se encontró la donación.');
       res.json(issueIndividualCertificate(db, id));
+    },
+    annual(req, res) {
+      const id = positiveInt(req.params.id);
+      if (!id) throw new AppError('DONOR_NOT_FOUND', 404, 'No se encontró el donante.');
+      res.json(issueAnnualCertificate(db, id, req.query.year));
     },
   };
 }
