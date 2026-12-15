@@ -6,21 +6,21 @@
  */
 export default function DataTable({ caption, columns, rows, rowKey }) {
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-md border border-[#1a1a1a]">
+    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
       <table className="w-full border-collapse text-left">
-        <caption className="p-3 text-left font-bold">{caption}</caption>
-        <thead className="bg-[#1a1a1a] text-white">
+        <caption className="px-4 py-3 text-left text-lg font-bold">{caption}</caption>
+        <thead className="bg-[#f3f4f6]">
           <tr>
             {columns.map((c) => (
-              <th key={c.key} scope="col" className={`px-3 py-2 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
+              <th key={c.key} scope="col" className={`px-4 py-3 ${c.align === 'right' ? 'text-right' : ''}`}>{c.header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)} className="border-t border-[#a9b2b1]">
+            <tr key={rowKey(row)} className="border-t border-[#e5e7eb] hover:bg-[#fafafa]">
               {columns.map((c) => (
-                <td key={c.key} className={`px-3 py-2 align-top ${c.align === 'right' ? 'text-right' : ''}`}>
+                <td key={c.key} className={`px-4 py-3 align-top ${c.align === 'right' ? 'text-right' : ''}`}>
                   {c.render ? c.render(row) : row[c.key]}
                 </td>
               ))}

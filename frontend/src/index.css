@@ -1,47 +1,82 @@
 @import "tailwindcss";
 
-/* Paleta con contraste AA: botón primario blanco sobre #D82C2C (4,9:1); gris claro #A9B2B1
-   solo sobre fondo oscuro #1A1A1A; texto secundario sobre blanco con #5A6362. */
+/* Estilo moderno y sobrio. Contrastes AA comprobados:
+   texto #1A1A1A sobre #F6F7F9 (16:1); secundario #4B5563 sobre blanco (7,6:1) y sobre #F6F7F9 (7:1);
+   botón blanco sobre #C62828 (5,6:1); enlaces #B00020 sobre blanco (6,9:1);
+   bordes de campos #6B7280 sobre blanco (4,8:1, mínimo 3:1 para componentes). */
 @theme {
-  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
-html { font-family: var(--font-sans); color: #1a1a1a; background: #fff; font-size: 100%; }
-body { min-width: 320px; }
-h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 1rem; }
-h2 { font-size: 1.3rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
+html { font-family: var(--font-sans); color: #1a1a1a; background: #f6f7f9; font-size: 100%; -webkit-font-smoothing: antialiased; }
+body { min-width: 320px; line-height: 1.6; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+h1 { font-size: 2rem; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1.25rem; }
+h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 1.75rem 0 0.75rem; }
+@media (min-width: 768px) { h1 { font-size: 2.25rem; } }
 
 /* Foco visible con contraste 3:1 en todos los controles. */
-:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; }
-header :focus-visible, footer :focus-visible { outline-color: #fff; box-shadow: 0 0 0 5px #1a1a1a; }
+:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; box-shadow: 0 0 0 5px #fff; border-radius: 0.375rem; }
 
-.skip-link { position: absolute; left: -9999px; top: 0; background: #fff; color: #1a1a1a; padding: 0.75rem 1rem; z-index: 50; }
-.skip-link:focus { left: 0.5rem; top: 0.5rem; }
+.skip-link { position: absolute; left: -9999px; top: 0; background: #fff; color: #1a1a1a; padding: 0.75rem 1rem; z-index: 50; border-radius: 0.5rem; box-shadow: 0 4px 12px rgb(0 0 0 / 0.15); }
+.skip-link:focus { left: 0.75rem; top: 0.75rem; }
 
-.btn { display: inline-flex; min-height: 2.75rem; min-width: 2.75rem; align-items: center; justify-content: center; border-radius: 0.375rem; padding: 0.5rem 1rem; font-weight: 700; text-decoration: none; cursor: pointer; border: 2px solid transparent; }
-.btn-primary { background: #d82c2c; color: #fff; }
-.btn-primary:hover { background: #b82424; }
-.btn-secondary { background: #fff; color: #1a1a1a; border-color: #1a1a1a; }
-.btn-secondary:hover { background: #f1f1f1; }
+/* Cabecera y pie claros. */
+.app-header { background: #fff; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 20; }
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em; color: #1a1a1a; text-decoration: none; min-height: 2.75rem; }
+.nav-link { display: inline-flex; min-height: 2.75rem; align-items: center; padding: 0 0.85rem; color: #1a1a1a; text-decoration: none; border-radius: 0.5rem; font-weight: 500; }
+.nav-link:hover { background: #f1f2f4; }
+.nav-link[aria-current="page"] { background: #fdecec; color: #8a1414; font-weight: 700; }
+.app-footer { background: #fff; border-top: 1px solid #e5e7eb; margin-top: 3rem; }
+.footer-link { display: inline-flex; min-height: 2.75rem; align-items: center; color: #1a1a1a; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Botones. */
+.btn { display: inline-flex; min-height: 2.75rem; min-width: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.6rem; padding: 0.6rem 1.15rem; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: background-color .15s, box-shadow .15s; }
+.btn-primary { background: #c62828; color: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.btn-primary:hover { background: #a61f1f; }
+.btn-secondary { background: #fff; color: #1a1a1a; border-color: #6b7280; }
+.btn-secondary:hover { background: #f3f4f6; }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-lg { min-height: 3rem; padding: 0.75rem 1.5rem; font-size: 1.05rem; }
 
-.input { display: block; width: 100%; min-height: 2.75rem; border: 2px solid #1a1a1a; border-radius: 0.375rem; padding: 0.5rem 0.75rem; background: #fff; color: #1a1a1a; }
-.input[aria-invalid="true"] { border-color: #b00020; }
+/* Formularios: cada formulario es una tarjeta blanca. */
+main form { background: #fff; border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.25rem; box-shadow: 0 1px 3px rgb(16 24 40 / 0.06); max-width: 44rem; }
+@media (min-width: 640px) { main form { padding: 2rem; } }
+.input { display: block; width: 100%; min-height: 2.75rem; border: 1px solid #6b7280; border-radius: 0.6rem; padding: 0.55rem 0.8rem; background: #fff; color: #1a1a1a; }
+.input:hover { border-color: #374151; }
+.input[aria-invalid="true"] { border: 2px solid #b00020; }
+label { color: #1a1a1a; }
 
-.nav-link { display: inline-flex; min-height: 2.75rem; align-items: center; padding: 0 0.75rem; color: #fff; text-decoration: underline; border-radius: 0.375rem; }
-.nav-link[aria-current="page"] { background: #fff; color: #1a1a1a; text-decoration: none; font-weight: 700; }
-.footer-link { display: inline-flex; min-height: 2.75rem; align-items: center; color: #fff; text-decoration: underline; }
+/* Tarjetas, avisos y modal. */
+.card { border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.25rem; background: #fff; box-shadow: 0 1px 3px rgb(16 24 40 / 0.06); }
+.stat dt { color: #4b5563; font-size: 0.875rem; font-weight: 500; }
+.stat dd { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin-top: 0.25rem; }
+.notice { border: 1px solid #e5e7eb; border-left: 4px solid #c62828; background: #fff; border-radius: 0.6rem; padding: 0.85rem 1rem; margin-bottom: 1rem; }
+.modal { margin: auto; max-width: min(32rem, calc(100vw - 2rem)); border: 1px solid #e5e7eb; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 20px 40px rgb(0 0 0 / 0.2); }
+.modal::backdrop { background: rgb(17 24 39 / 0.55); }
 
-.card { border: 2px solid #1a1a1a; border-radius: 0.5rem; padding: 1rem; background: #fff; }
-.notice { border-left: 6px solid #1a1a1a; background: #f1f1f1; padding: 0.75rem 1rem; margin-bottom: 1rem; }
-.modal { margin: auto; max-width: min(32rem, calc(100vw - 2rem)); border: 2px solid #1a1a1a; border-radius: 0.5rem; padding: 1.25rem; }
-.modal::backdrop { background: rgb(0 0 0 / 0.6); }
-a { color: #b00020; text-decoration: underline; }
+/* Portada pública. */
+.hero { background: linear-gradient(135deg, #fff 0%, #fdf2f2 100%); border: 1px solid #f3d6d6; border-radius: 1.25rem; padding: 1.5rem; }
+@media (min-width: 768px) { .hero { padding: 2.5rem; } }
+.lead { font-size: 1.15rem; color: #374151; max-width: 40rem; }
+
+a { color: #b00020; text-decoration: underline; text-underline-offset: 3px; }
 a.btn { text-decoration: none; }
 a.btn-primary { color: #fff; }
 a.btn-secondary { color: #1a1a1a; }
 
+/* Tablas. */
+table { border-collapse: collapse; }
+thead th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: #374151; }
+
 /* Sin animaciones para quien las desactiva en su sistema. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* En impresión, el certificado va sin sombras ni fondos. */
+@media print {
+  html { background: #fff; }
+  .card, main form { box-shadow: none !important; border: none !important; padding: 0 !important; }
 }

@@ -34,9 +34,9 @@ export default function DashboardPage() {
         {d && d.totals.donations === 0 && <p>Todavía no hay donaciones. <Link to="/donaciones/nueva">Registra la primera</Link>.</p>}
         {d && d.totals.donations > 0 && (
           <>
-            <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {stats.map(([k, val]) => (
-                <div key={k} className="card"><dt className="text-[#5a6362]">{k}</dt><dd className="text-xl font-bold">{val}</dd></div>
+                <div key={k} className="card stat"><dt>{k}</dt><dd>{val}</dd></div>
               ))}
             </dl>
             <Field id="year" label="Ejercicio" as="select" value={d.selectedYear ?? ''}
