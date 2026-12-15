@@ -3,6 +3,7 @@ import { entityRoutes } from './entity.js';
 import { donorRoutes } from './donors.js';
 import { donationRoutes } from './donations.js';
 import { publicRoutes } from './public.js';
+import { dashboardRoutes } from './dashboard.js';
 
 /**
  * Router principal bajo /api. Cada tarea de API registra aquí sus rutas.
@@ -15,5 +16,6 @@ export function buildRouter(ctx) {
   router.use('/donors', donorRoutes(ctx));
   router.use('/donations', donationRoutes(ctx));
   router.use('/public', publicRoutes(ctx));
+  router.use('/dashboard', dashboardRoutes(ctx));
   return router;
 }

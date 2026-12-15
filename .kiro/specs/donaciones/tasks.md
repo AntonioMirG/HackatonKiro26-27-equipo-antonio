@@ -137,11 +137,11 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 16: Token público**
     - **Validates: Requirements 29.3, 29.5, 27.1**
 
-- [ ] 9. API del panel de impacto
-  - [ ] 9.1 `services/dashboard.js` y `GET /api/dashboard?year=`
+- [x] 9. API del panel de impacto
+  - [x] 9.1 `services/dashboard.js` y `GET /api/dashboard?year=`
     - Total recaudado, número de donaciones y de donantes, donación media (redondeada al céntimo), totales por ejercicio, por mes del ejercicio (12 meses, con 0 en los vacíos) y por forma de pago, y las 5 últimas donaciones con NIF enmascarado. Ejercicio inicial: el más reciente con donaciones. Año inválido: 400. Prueba de controlador con éxito, sin donaciones y año inválido.
     - _Requirements: 30.1, 30.2, 30.4, 30.9, 12.3, 27.1_
-  - [ ]* 9.2 Pruebas de propiedades del panel
+  - [x]* 9.2 Pruebas de propiedades del panel
     - **Property 10 (apartado c): los totales por mes, por forma de pago y por ejercicio suman el total**
     - **Validates: Requirements 30.1, 30.2, 30.6, 27.3**
 
