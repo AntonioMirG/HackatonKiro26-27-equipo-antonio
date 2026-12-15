@@ -226,14 +226,14 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Render con datos ficticios, tabla equivalente presente y axe sin infracciones serias o críticas.
     - _Requirements: 30.5, 27.6_
 
-- [ ] 16. Punto de control del núcleo y README
-  - [ ] 16.1 Ejecutar todas las pruebas del núcleo
+- [x] 16. Punto de control del núcleo y README
+  - [x] 16.1 Ejecutar todas las pruebas del núcleo
     - Ejecutar `vitest --run` en backend y frontend. Corregir fallos. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 27.7, 27.8_
   - [ ]* 16.2 Prueba axe global de las páginas
     - Recorrer todas las rutas del núcleo con axe-core y exigir cero infracciones serias o críticas.
     - _Requirements: 27.6_
-  - [ ] 16.3 Completar el README
+  - [x] 16.3 Completar el README
     - Instalación, arranque local (`npm run dev` en ambos proyectos, `npm run seed`), copia de `.env.example` a `.env`, estructura del repo y scripts npm. Checklist de accesibilidad y responsive con paso, qué se comprueba y resultado esperado: Tab y Mayús+Tab, contraste y foco visible, 320 px y zoom al 200 %, axe sin errores graves, impresión del certificado.
     - _Requirements: 27.5, 13.9, 17.1, 17.5_
 
