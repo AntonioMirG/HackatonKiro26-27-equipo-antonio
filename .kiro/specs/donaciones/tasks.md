@@ -201,25 +201,25 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Render con datos ficticios: contiene los campos obligatorios y la prueba axe no da infracciones serias o críticas.
     - _Requirements: 9.2, 27.6_
 
-- [ ] 14. Zona pública
-  - [ ] 14.1 Página `/` con logo SVG ficticio
+- [x] 14. Zona pública
+  - [x] 14.1 Página `/` con logo SVG ficticio
     - Logo SVG propio con `alt` que contiene la denominación, `<h1>` con la denominación, misión, correo y teléfono, avisos por dato ausente, enlace "Donar" (44 x 44 px) y pie legal. Si la API falla: mensaje, "Reintentar", y se mantienen "Donar" y el pie. Sin recursos de terceros, cookies ni almacenamiento local.
     - _Requirements: 28.1, 28.2, 28.3, 28.6, 28.7, 28.8, 28.9, 13.8_
-  - [ ] 14.2 Página `/donar` y confirmación
+  - [x] 14.2 Página `/donar` y confirmación
     - Formulario con los campos de donante, importe y forma de pago, capa informativa, casilla sin marcar y el texto "Pago simulado: no se realizará ningún cargo real" antes del botón. Tras el 201: confirmación con enlace "Ver y descargar mi certificado", anuncio en `StatusRegion` y foco en el `<h1>`. Maneja `DONOR_ALREADY_REGISTERED`, `ENTITY_NOT_ELIGIBLE`, `RATE_LIMITED` y errores de validación con `ErrorSummary`.
     - _Requirements: 29.1, 29.2, 29.3, 29.6, 29.7, 29.8, 29.9, 5.1, 5.2, 5.3_
-  - [ ] 14.3 Página `/certificado/:token`
+  - [x] 14.3 Página `/certificado/:token`
     - Reutiliza `CertificateView` y los controles de impresión con `GET /api/public/certificates/:token`. Token desconocido: mismo mensaje genérico con enlace a `/`.
     - _Requirements: 29.4, 29.5, 10.1, 10.2_
   - [ ]* 14.4 Pruebas axe de la zona pública
     - `/`, `/donar` (con errores y confirmación) y `/certificado/:token` sin infracciones serias o críticas.
     - _Requirements: 27.6_
 
-- [ ] 15. Panel de impacto
-  - [ ] 15.1 Componente `BarChart` accesible
+- [x] 15. Panel de impacto
+  - [x] 15.1 Componente `BarChart` accesible
     - Título, tabla equivalente con `<caption>` y `<th scope>`, valor de cada barra en texto, contraste 3:1, sin depender del color y adaptable a 320 px sin scroll horizontal de la página.
     - _Requirements: 30.5, 15.6, 15.7, 17.1_
-  - [ ] 15.2 Página `/panel`
+  - [x] 15.2 Página `/panel`
     - Tarjetas con total, nº de donaciones, nº de donantes y media, gráficos por mes (selector de ejercicio que mantiene el foco y anuncia el cambio), por ejercicio y por forma de pago, y las 5 últimas donaciones. Sin donaciones: mensaje con enlace al registro. Error o 10 s: mensaje anunciado y "Reintentar".
     - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.7, 30.8_
   - [ ]* 15.3 Prueba del panel

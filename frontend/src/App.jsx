@@ -1,6 +1,10 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import CertificatePage from './pages/CertificatePage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import DonatePage from './pages/DonatePage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import PublicCertificatePage from './pages/PublicCertificatePage.jsx';
 import DonationFormPage from './pages/DonationFormPage.jsx';
 import DonationsPage from './pages/DonationsPage.jsx';
 import DonorDetailPage from './pages/DonorDetailPage.jsx';
@@ -15,6 +19,10 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="donar" element={<DonatePage />} />
+        <Route path="certificado/:token" element={<PublicCertificatePage />} />
+        <Route path="panel" element={<DashboardPage />} />
         <Route path="entidad" element={<EntityPage />} />
         <Route path="donantes" element={<DonorsPage />} />
         <Route path="donantes/nuevo" element={<DonorFormPage />} />

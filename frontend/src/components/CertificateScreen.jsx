@@ -24,7 +24,10 @@ export default function CertificateScreen({ path, demo, backTo, backLabel }) {
         </div>
       ) : (
         <LoadState loading={loading} error={error} onRetry={reload}>
-          {cert && (
+          {cert?.status === 'pending' && (
+            <p role="status" className="notice font-semibold">Tu donación está pendiente de cobro. El certificado se emitirá cuando la entidad confirme el cobro.</p>
+          )}
+          {cert && cert.status !== 'pending' && (
             <>
               <p className="no-print mb-4">
                 <button type="button" className="btn btn-primary" onClick={() => window.print()}>
