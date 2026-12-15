@@ -1,0 +1,17 @@
+/* Versión imprimible del certificado (req. 10): solo el texto, en negro sobre blanco, con márgenes de 2 cm. */
+@page { margin: 2cm; }
+
+@media print {
+  html, body { background: #fff !important; color: #000 !important; }
+  header, footer, .skip-link, .no-print, [role="status"] { display: none !important; }
+  main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  body { font-family: Georgia, "Times New Roman", serif; font-size: 11.5pt; line-height: 1.4; }
+  h1 { font-size: 16pt; }
+  h2 { font-size: 12pt; }
+  .card, .notice { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
+  a { color: #000 !important; text-decoration: none; }
+  .legal-block { break-inside: avoid; page-break-inside: avoid; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  .signature { min-height: 3cm; }
+}

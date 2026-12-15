@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import CertificatePage from './pages/CertificatePage.jsx';
 import DonationFormPage from './pages/DonationFormPage.jsx';
 import DonationsPage from './pages/DonationsPage.jsx';
 import DonorDetailPage from './pages/DonorDetailPage.jsx';
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="donaciones" element={<DonationsPage />} />
         <Route path="donaciones/nueva" element={<DonationFormPage />} />
         <Route path="donaciones/:id/editar" element={<DonationFormPage />} />
+        <Route path="certificados/:donationId" element={<CertificatePage />} />
         <Route path="aviso-legal" element={<AvisoLegalPage />} />
         <Route path="privacidad" element={<PrivacidadPage />} />
         <Route path="*" element={<NotFoundPage />} />

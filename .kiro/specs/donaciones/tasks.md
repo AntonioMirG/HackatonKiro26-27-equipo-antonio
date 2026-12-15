@@ -190,14 +190,14 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Entidad, donantes (listado, alta, ficha) y donaciones (listado, formulario) sin infracciones serias o críticas.
     - _Requirements: 27.6_
 
-- [ ] 13. Certificado imprimible
-  - [ ] 13.1 `CertificateView` y página `/certificados/:donationId`
+- [x] 13. Certificado imprimible
+  - [x] 13.1 `CertificateView` y página `/certificados/:donationId`
     - Componente reutilizable que pinta el modelo de vista (referencia visible, NIF completo, tres campos del domicilio, mención de mecenazgo, fecha, importe, destino, irrevocabilidad, fecha de emisión y espacio de firma de al menos 3 cm). Estados: entidad no acogida o incompleta (mensaje y enlace a `/entidad`, sin controles), donación inexistente (enlace al listado) y error o timeout (mensaje anunciado y botón "Reintentar").
     - _Requirements: 8.2, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.12, 9.13_
-  - [ ] 13.2 Impresión (`@media print`) y botón de imprimir
+  - [x] 13.2 Impresión (`@media print`) y botón de imprimir
     - Botón "Imprimir certificado de {nombre}" (44 x 44 px, deshabilitado si no hay datos). `print.css`: oculta cabecera, navegación, enlace de salto, pie, `StatusRegion` y botones; serif 11-12 pt, negro sobre blanco, `@page` con 2 cm, `break-inside: avoid` en el bloque legal y firma.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
-  - [ ]* 13.3 Prueba de la página del certificado
+  - [x]* 13.3 Prueba de la página del certificado
     - Render con datos ficticios: contiene los campos obligatorios y la prueba axe no da infracciones serias o críticas.
     - _Requirements: 9.2, 27.6_
 
