@@ -45,20 +45,20 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - supertest: cabeceras helmet, CORS permitido y denegado, 413 con cuerpo > 100 kB, 400 con JSON inválido, 404 JSON en ruta inexistente y 500 genérico sin detalles.
     - _Requirements: 12.2, 12.6, 12.7, 12.8, 13.4, 13.5, 13.6, 13.12_
 
-- [ ] 3. Servicios puros: NIF, importes y fechas
-  - [ ] 3.1 `services/nif.js` con pruebas
+- [x] 3. Servicios puros: NIF, importes y fechas
+  - [x] 3.1 `services/nif.js` con pruebas
     - `normalize`, `validate` (DNI, NIE, CIF; motivos EMPTY, CHARS, FORMAT, CONTROL; nunca lanza) y `maskNif` (`12345***Z`).
     - Pruebas Vitest: al menos un NIF válido y uno inválido de cada tipo (ficticios).
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.8, 27.1_
-  - [ ] 3.2 `services/money.js` y `services/dates.js` con pruebas
+  - [x] 3.2 `services/money.js` y `services/dates.js` con pruebas
     - Importes: `parseEurToCents`, `formatCents`, `validateAmount` (1 a 100.000.000 céntimos). Fechas: `isValidIsoDate`, `todayMadrid`, `isoToEs`, `esToIso`, `validateDonationDate` (no futura en Europe/Madrid).
     - Pruebas Vitest: importe con dos decimales, sin decimales, mínimo 0,01 EUR y máximo 1.000.000,00 EUR; fecha inexistente (2025-02-30) y futura.
     - _Requirements: 6.4, 6.5, 6.8, 6.9, 8.1, 8.2, 8.3, 8.4, 8.7, 8.9, 27.1_
-  - [ ]* 3.3 Pruebas de propiedades del validador de NIF
+  - [x]* 3.3 Pruebas de propiedades del validador de NIF
     - **Property 1: NIF válido aceptado y normalización estable**
     - **Property 2: NIF con control alterado rechazado y sin excepciones**
     - **Validates: Requirements 2.5, 2.6, 2.8, 2.9, 2.10, 27.3**
-  - [ ]* 3.4 Pruebas de propiedades de importes y fechas
+  - [x]* 3.4 Pruebas de propiedades de importes y fechas
     - **Property 3: Ida y vuelta de importes**
     - **Property 4: Ida y vuelta de fechas**
     - **Validates: Requirements 8.5, 8.6, 8.7, 27.3**
