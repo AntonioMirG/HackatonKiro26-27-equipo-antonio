@@ -63,11 +63,11 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - **Property 4: Ida y vuelta de fechas**
     - **Validates: Requirements 8.5, 8.6, 8.7, 27.3**
 
-- [ ] 4. API de la entidad
-  - [ ] 4.1 `GET /api/entity` y `PUT /api/entity`
+- [x] 4. API de la entidad
+  - [x] 4.1 `GET /api/entity` y `PUT /api/entity`
     - Repositorio, validación en el controlador (denominación ≤150, domicilio ≤250, destino ≤500, misión ≤500, correo válido ≤120, teléfono 9-15 dígitos, NIF con `nif.js` guardado normalizado) y rutas. Si no hay ficha, `GET` devuelve los 8 campos vacíos. Un rechazo deja la ficha sin cambios.
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 1.10, 12.3, 28.4, 28.5_
-  - [ ] 4.2 Pruebas del controlador de entidad
+  - [x] 4.2 Pruebas del controlador de entidad
     - Éxito (guardar y releer los 8 campos), NIF inválido, campo vacío, longitud excedida y correo o teléfono inválidos.
     - _Requirements: 1.2, 1.4, 1.5, 1.6, 28.5, 27.1_
 
