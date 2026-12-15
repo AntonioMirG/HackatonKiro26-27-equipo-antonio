@@ -10,21 +10,8 @@
 
 *Briefing interno*
 
-## 1. Descripción del evento
 
-Hackathon de **media jornada (mañana)** organizado por AWS junto con **Campus Digital FP**, en el marco de la **Alianza Tech (AWS Skills to Jobs)** y la colaboración con el **Gobierno de Aragón**.
-
-- **Fecha:** martes 15 de diciembre de 2026, de 8:30 a 13:30, presencial.
-- **Lugar:** [Campus Digital FP (Aragón)](https://maps.app.goo.gl/pm1L5eHGXvKrCCbeA)
-- **Participantes:** estudiantes de ciclos de FP (informática y afines) de Campus Digital. Participación **individual o por parejas** (cada participante o pareja desarrolla, presenta y defiende su propio prototipo).
-- **Tecnología:** los estudiantes desarrollan con **Kiro**, el entorno de desarrollo con IA de AWS.
-- **Kick-off técnico:** se realiza **el día anterior (14 de diciembre, de 12h a 13:30h)** — demo de Kiro, tips de productividad y descarga de la Kiro por los estudiantes, para que la mañana del evento se dedique íntegramente a desarrollar. Link de la sesión: [https://amazon.webex.com/amazon/j.php?MTID=m3127d92844cc9f621a3a04ec2f582320](https://amazon.webex.com/amazon/j.php?MTID=m3127d92844cc9f621a3a04ec2f582320)
-- **Soporte AWS:** equipo de Technical Account Managers.
-- **Premios:** dispositivos Echo / altavoces para los ganadores (participantes individuales o parejas).
-- **Presencia institucional:** entrega de premios por **Luis Mariano Mallada Bolea**, director general de Planificación, Centros y Formación Profesional (Gobierno de Aragón).
-- **Patrocinador:** Apser.
-
-## 2. El reto
+## 1. El reto
 
 ### Reto: Donaciones económicas con certificado fiscal
 
