@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/* Paleta con contraste AA: botón primario blanco sobre #D82C2C; gris claro
+   solo sobre fondo oscuro; texto secundario sobre blanco con #5A6362. */
+@theme {
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --color-brand: #d82c2c;
+  --color-ink: #1a1a1a;
+  --color-muted: #5a6362;
+  --color-muted-on-dark: #a9b2b1;
+}
+
+html {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: #ffffff;
+}
+
+/* Foco visible con contraste 3:1 en todos los controles. */
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* Sin animaciones para quien las desactiva en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

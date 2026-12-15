@@ -20,13 +20,13 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
 
 ### BLOQUE 1 — MVP local sin AWS (Requisitos 1-17 y 26-30)
 
-- [ ] 1. Estructura del repositorio
-  - [ ] 1.1 Crear `backend/` y `frontend/` con sus dependencias y scripts
+- [x] 1. Estructura del repositorio
+  - [x] 1.1 Crear `backend/` y `frontend/` con sus dependencias y scripts
     - `backend/`: `package.json` con `"type": "module"`, Express, better-sqlite3, helmet, cors, vitest, fast-check y supertest. Scripts `dev`, `start`, `test` (`vitest --run`) y `seed`.
     - `frontend/`: Vite + React + Tailwind + React Router, Vitest, React Testing Library y vitest-axe. Scripts `dev`, `build` y `test` (`vitest --run`). Proxy de `/api` al backend en desarrollo.
     - Crear las carpetas `data/` y `scripts/aws/` (con `.gitkeep` si hace falta) y un `package.json` raíz con scripts que lancen ambos proyectos.
     - _Requirements: 27.1, 27.7_
-  - [ ] 1.2 Mover el briefing y crear el README mínimo
+  - [x] 1.2 Mover el briefing y crear el README mínimo
     - `git mv Readme.md docs/briefing.md`. Crear `README.md` mínimo (descripción, cómo arrancar, aviso de datos ficticios) que se amplía en la tarea 16.
     - Comprobar que `.gitignore` excluye `.env`, `.env.*` (salvo `.env.example`), `*.db`, `node_modules` y credenciales de AWS, y que `.env.example` declara todas las variables (`AWS_*` vacías, `AWS_REGION=us-east-1`, `FRONTEND_ORIGIN`, `S3_BUCKET`).
     - _Requirements: 13.1, 13.2_

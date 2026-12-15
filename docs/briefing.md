@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="images/aws-logo.png" alt="Logotipo de AWS" height="60">
+  <img src="../images/aws-logo.png" alt="Logotipo de AWS" height="60">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="images/cfp-logo.png" alt="Logotipo de Campus Digital FP" height="60">
+  <img src="../images/cfp-logo.png" alt="Logotipo de Campus Digital FP" height="60">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="images/apser-logo.png" alt="Logotipo de Apser" height="60">
+  <img src="../images/apser-logo.png" alt="Logotipo de Apser" height="60">
 </p>
 
 # Hackathon Kiro AWS × Campus Digital FP

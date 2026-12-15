@@ -1,0 +1,24 @@
+{
+  "name": "donaciones-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API de donaciones con certificado fiscal (art. 24 Ley 49/2002)",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest --run",
+    "seed": "node src/db/seed.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
