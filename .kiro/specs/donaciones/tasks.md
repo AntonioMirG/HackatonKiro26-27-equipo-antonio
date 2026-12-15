@@ -153,17 +153,17 @@ Plan en JavaScript (ES modules): backend Node.js + Express + better-sqlite3 y fr
     - Con BD en memoria: crea los recuentos esperados, todos los NIF superan `nif.js`, y una segunda ejecución no cambia recuentos ni contenido.
     - _Requirements: 11.1, 11.2, 11.5, 27.4_
 
-- [ ] 11. Base del frontend
-  - [ ] 11.1 Layout, accesibilidad base y router
+- [x] 11. Base del frontend
+  - [x] 11.1 Layout, accesibilidad base y router
     - `index.html` con `lang="es"`, `Layout` (`<header>`, `<nav aria-label>`, `<main id="contenido">`, `<footer>`), `SkipLink`, `StatusRegion` con `useStatus` (`aria-live="polite"`), `LegalFooter` (enlaces a `/aviso-legal` y `/privacidad`), `useFocusHeading` (título y foco al `<h1>`), anillo de foco, `prefers-reduced-motion`, tamaños en `rem` y router con páginas vacías.
     - _Requirements: 14.1, 15.1, 15.2, 15.3, 15.4, 15.5, 15.12, 15.13, 15.14, 17.2, 17.3, 17.4_
-  - [ ] 11.2 Cliente API y utilidades de formato
+  - [x] 11.2 Cliente API y utilidades de formato
     - `api/client.js` con `AbortController` a 10 s, error común y estado "Cargando…" a partir de 1 s; `lib/money.js` (`parseEurToCents`, `formatCents`), `lib/dates.js` (`isoToEs`, `esToIso`) y `lib/nif.js` (`maskNif`) sin `parseFloat` ni `Date`. Pruebas de conversión a céntimos (dos decimales, sin decimales, mínimo y máximo) y de fechas.
     - _Requirements: 6.9, 8.1, 8.2, 8.7, 8.8, 26.4, 26.5, 27.1_
-  - [ ] 11.3 Componentes de formulario, diálogo y tabla
+  - [x] 11.3 Componentes de formulario, diálogo y tabla
     - `FormField` (`label for`, "obligatorio", `aria-invalid`, `aria-describedby`, error que empieza por "Error"), `ErrorSummary` enfocable con enlaces en orden, `useForm`, `Modal` (trampa de foco, Escape, foco inicial en "Cancelar", devuelve el foco al disparador o al `<h1>`) y `DataTable` (`<caption>`, `<th scope>`, tarjetas apiladas por debajo de 640 px).
     - _Requirements: 4.3, 4.6, 15.8, 15.10, 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 17.6_
-  - [ ] 11.4 Páginas `/aviso-legal`, `/privacidad` y 404
+  - [x] 11.4 Páginas `/aviso-legal`, `/privacidad` y 404
     - Aviso visible de "borrador orientativo generado con Kiro", datos ficticios del responsable, finalidades, base jurídica de obligación legal (art. 6.1.c RGPD), plazo de conservación en años, destinatarios (AEAT y proveedor de S3), derechos, plazo de un mes, reclamación ante la AEPD, S3 en us-east-1, sin cookies ni analítica y `policyVersion` de `GET /api/public/entity`. Página 404 con el pie legal.
     - _Requirements: 14.1, 14.2, 14.3, 14.4, 14.5, 14.6, 14.7, 14.8, 14.9, 14.10, 14.11_
   - [ ]* 11.5 Pruebas de componentes con vitest-axe

@@ -1,10 +1,17 @@
 import { Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout.jsx';
+import { AvisoLegalPage, PrivacidadPage } from './pages/LegalPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 
-/** Marcador inicial: las páginas reales se añaden en las tareas 11 a 15. */
+/** Router de la aplicación. Las páginas se registran aquí a medida que se construyen. */
 export default function App() {
   return (
     <Routes>
-      <Route path="*" element={<main id="contenido"><h1>Donaciones</h1></main>} />
+      <Route element={<Layout />}>
+        <Route path="aviso-legal" element={<AvisoLegalPage />} />
+        <Route path="privacidad" element={<PrivacidadPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
     </Routes>
   );
 }
