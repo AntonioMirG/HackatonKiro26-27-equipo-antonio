@@ -5,6 +5,7 @@ import CertificatePage from './pages/CertificatePage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import DonatePage from './pages/DonatePage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import SimulatorPage from './pages/SimulatorPage.jsx';
 import PublicCertificatePage from './pages/PublicCertificatePage.jsx';
 import DonationFormPage from './pages/DonationFormPage.jsx';
 import DonationsPage from './pages/DonationsPage.jsx';
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="donar" element={<DonatePage />} />
         <Route path="certificado/:token" element={<PublicCertificatePage />} />
         <Route path="panel" element={<DashboardPage />} />
+        <Route path="simulador" element={<SimulatorPage />} />
         <Route path="entidad" element={<EntityPage />} />
         <Route path="donantes" element={<DonorsPage />} />
         <Route path="donantes/nuevo" element={<DonorFormPage />} />

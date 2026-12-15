@@ -5,7 +5,7 @@ import LegalFooter from './LegalFooter.jsx';
 
 const LINKS = [
   ['/', 'Inicio'], ['/donar', 'Donar'], ['/entidad', 'Entidad'],
-  ['/donantes', 'Donantes'], ['/donaciones', 'Donaciones'], ['/panel', 'Panel'],
+  ['/donantes', 'Donantes'], ['/donaciones', 'Donaciones'], ['/panel', 'Panel'], ['/simulador', 'Simulador'],
 ];
 
 /** Estructura común de todas las páginas: salto, cabecera, navegación, contenido y pie legal. */
