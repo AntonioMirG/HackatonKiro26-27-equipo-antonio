@@ -31,21 +31,31 @@ describe('POST /api/public/donations', () => {
     const { app, db } = setup();
     const res = await post(app, { ...body, date: '1999-01-01' });
     expect(res.status).toBe(201);
-    expect(res.body.reference).toBe(`CERT-${todayMadrid().slice(0, 4)}-000001`);
+    expect(res.body.status).toBe('pending');
     expect(res.body.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(Object.keys(res.body).sort()).toEqual(['reference', 'token']);
+    expect(Object.keys(res.body).sort()).toEqual(['status', 'token']);
+    expect(count(db, 'certificates')).toBe(0);
     expect(db.prepare('SELECT donated_on FROM donations').get().donated_on).toBe(todayMadrid());
     expect(count(db, 'donors')).toBe(1);
   });
 
-  it('permite descargar el certificado con el token', async () => {
+  it('muestra "pendiente" con el token y emite el certificado al marcar la donación como cobrada', async () => {
     const { app } = setup();
     const { body: created } = await post(app);
-    const res = await request(app).get(`/api/public/certificates/${created.token}`);
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ reference: created.reference });
-    expect(res.body.donor.nif).toBe('12345678Z');
-    expect(res.body.donations[0].amountEs).toBe('50,00 EUR');
+    const pending = await request(app).get(`/api/public/certificates/${created.token}`);
+    expect(pending.status).toBe(200);
+    expect(pending.body).toMatchObject({ status: 'pending', donations: [{ amountEs: '50,00 EUR' }] });
+    expect(JSON.stringify(pending.body)).not.toContain('12345678Z');
+    // Mientras está pendiente no se puede emitir el certificado desde la gestión.
+    const blocked = await request(app).get('/api/donations/1/certificate');
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('PAYMENT_PENDING');
+
+    expect((await request(app).post('/api/donations/1/collect')).body.status).toBe('paid');
+    const issued = await request(app).get(`/api/public/certificates/${created.token}`);
+    expect(issued.body).toMatchObject({ status: 'issued', reference: `CERT-${todayMadrid().slice(0, 4)}-000001` });
+    expect(issued.body.donor.nif).toBe('12345678Z');
+    expect(issued.body.donations[0].amountEs).toBe('50,00 EUR');
   });
 
   it.each([
@@ -82,12 +92,12 @@ describe('POST /api/public/donations', () => {
 
   it('es atómico: si falla la emisión no queda nada guardado', async () => {
     const { app, db } = setup();
-    db.exec('DROP TABLE certificates');
+    db.exec('DROP TABLE donations');
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await post(app);
     spy.mockRestore();
     expect(res.status).toBe(500);
-    expect(count(db, 'donors') + count(db, 'donations') + count(db, 'certificate_counters')).toBe(0);
+    expect(count(db, 'donors')).toBe(0);
   });
 
   it('limita a 10 peticiones por minuto con 429 RATE_LIMITED', async () => {

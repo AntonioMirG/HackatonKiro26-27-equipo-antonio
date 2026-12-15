@@ -33,14 +33,27 @@ export default function DonationsPage() {
     }
   }
 
+  async function collect(d) {
+    try {
+      await api(`/donations/${d.id}/collect`, { method: 'POST' });
+      announce(`Donación de ${d.donorName} marcada como cobrada. Ya se puede emitir su certificado.`);
+      reload();
+    } catch (err) {
+      announce(err.message);
+    }
+  }
+
   const columns = [
     { key: 'date', header: 'Fecha', render: (d) => isoToEs(d.date) },
     { key: 'donorName', header: 'Donante' },
     { key: 'amountCents', header: 'Importe', align: 'right', render: (d) => formatCents(d.amountCents) },
     { key: 'paymentMethod', header: 'Forma de pago', render: (d) => PAYMENT_LABELS[d.paymentMethod] },
+    { key: 'status', header: 'Estado', render: (d) => (d.status === 'pending' ? 'Pendiente de cobro' : 'Cobrada') },
     { key: 'actions', header: 'Acciones', render: (d) => (
       <span className="flex flex-wrap gap-2">
-        <Link to={`/certificados/${d.id}`}>Ver certificado de {d.donorName} ({isoToEs(d.date)})</Link>
+        {d.status === 'pending'
+          ? <button type="button" className="btn btn-primary" onClick={() => collect(d)}>Marcar como cobrada la donación de {d.donorName}</button>
+          : <Link to={`/certificados/${d.id}`}>Ver certificado de {d.donorName} ({isoToEs(d.date)})</Link>}
         <Link to={`/donaciones/${d.id}/editar`}>Editar donación de {d.donorName}</Link>
         <button type="button" className="btn btn-secondary" onClick={() => setToDelete(d)}>Eliminar donación de {d.donorName}</button>
       </span>

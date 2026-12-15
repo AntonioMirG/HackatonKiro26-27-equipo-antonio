@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS donations (
   donated_on TEXT NOT NULL,
   amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN 1 AND 100000000),
   payment_method TEXT NOT NULL CHECK (payment_method IN ('transferencia', 'tarjeta', 'domiciliacion', 'efectivo', 'bizum')),
+  -- Las donaciones públicas (pago simulado) nacen 'pending'; el certificado se emite al marcarlas 'paid'.
+  status TEXT NOT NULL DEFAULT 'paid' CHECK (status IN ('pending', 'paid')),
+  public_token TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS ix_donations_donor ON donations(donor_id);

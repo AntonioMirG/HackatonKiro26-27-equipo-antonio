@@ -10,5 +10,6 @@ export function donationRoutes(ctx) {
   router.route('/').get(c.list).post(c.create);
   router.route('/:id').get(c.get).put(c.update).delete(c.remove);
   router.get('/:id/certificate', cert.individual);
+  router.post('/:id/collect', c.collect);
   return router;
 }

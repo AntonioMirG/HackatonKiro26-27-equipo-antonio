@@ -38,6 +38,12 @@ export function donationController({ db }) {
       res.status(201).json(repo.findById(id));
     },
     get: (req, res) => res.json(getOr404(req)),
+    /** Marca una donación como cobrada; desde ese momento puede emitirse su certificado. */
+    collect(req, res) {
+      const current = getOr404(req);
+      repo.collect(current.id);
+      res.json(repo.findById(current.id));
+    },
     update(req, res) {
       const current = getOr404(req);
       repo.update(current.id, parseDonation(req.body ?? {}, donorExists));

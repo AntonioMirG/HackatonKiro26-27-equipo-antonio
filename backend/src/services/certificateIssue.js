@@ -5,7 +5,8 @@ import { AppError } from '../errors.js';
 import { certificateRefService } from './certificateRef.js';
 import { buildIndividualCertificate } from './certificateContent.js';
 import { isValidTokenFormat } from './token.js';
-import { todayMadrid } from './dates.js';
+import { isoToEs, todayMadrid } from './dates.js';
+import { formatCents } from './money.js';
 
 const REQUIRED = { name: 'denominación', nif: 'NIF', address: 'domicilio', purpose: 'destino de las donaciones' };
 
@@ -31,6 +32,13 @@ export function assertEntityCanIssue(entity) {
   }
 }
 
+/** @throws {AppError} PAYMENT_PENDING (409) si la donación aún no se ha cobrado. */
+function assertPaid(donation) {
+  if (donation.status !== 'paid') {
+    throw new AppError('PAYMENT_PENDING', 409, 'La donación está pendiente de cobro. El certificado se emite cuando se confirma el cobro.');
+  }
+}
+
 /**
  * Emite (o reemite) el certificado individual de una donación.
  * @param {import('better-sqlite3').Database} db
@@ -41,6 +49,7 @@ export function assertEntityCanIssue(entity) {
 export function issueIndividualCertificate(db, donationId) {
   const donation = donationRepo(db).findById(donationId);
   if (!donation) throw new AppError('DONATION_NOT_FOUND', 404, 'No se encontró la donación.');
+  assertPaid(donation);
   const entity = entityRepo(db).get();
   assertEntityCanIssue(entity);
   const donor = donorRepo(db).findById(donation.donorId);
@@ -50,23 +59,21 @@ export function issueIndividualCertificate(db, donationId) {
   return buildIndividualCertificate({ entity, donor, donation, reference, issuedOn: todayMadrid() });
 }
 /**
- * Devuelve el certificado individual al que da acceso un token público.
+ * Resuelve el token público de una donación: pendiente de cobro o certificado emitido.
  * Un token con formato inválido o inexistente da siempre el mismo 404 genérico (sin revelar datos).
  * @param {import('better-sqlite3').Database} db
  * @param {unknown} token
- * @returns {object} Modelo de vista del certificado.
+ * @returns {{status: 'pending', donations: object[]} | ({status: 'issued'} & object)}
  * @throws {AppError} CERTIFICATE_NOT_FOUND (404), ENTITY_INCOMPLETE o ENTITY_NOT_ELIGIBLE.
  */
 export function certificateByToken(db, token) {
-  const notFound = () => new AppError('CERTIFICATE_NOT_FOUND', 404, 'No se encontró el certificado. Comprueba el enlace.');
-  if (!isValidTokenFormat(token)) throw notFound();
-  const row = db
-    .prepare("SELECT reference, donation_id FROM certificates WHERE kind = 'individual' AND public_token = ?")
-    .get(token);
-  if (!row) throw notFound();
-  const donation = donationRepo(db).findById(row.donation_id);
-  const entity = entityRepo(db).get();
-  assertEntityCanIssue(entity);
-  const donor = donorRepo(db).findById(donation.donorId);
-  return buildIndividualCertificate({ entity, donor, donation, reference: row.reference, issuedOn: todayMadrid() });
+  if (!isValidTokenFormat(token)) throw notFoundCertificate();
+  const donation = donationRepo(db).findByToken(token);
+  if (!donation) throw notFoundCertificate();
+  if (donation.status === 'pending') {
+    return { status: 'pending', donations: [{ date: donation.date, dateEs: isoToEs(donation.date), amountEs: formatCents(donation.amountCents) }] };
+  }
+  return { status: 'issued', ...issueIndividualCertificate(db, donation.id) };
 }
+
+const notFoundCertificate = () => new AppError('CERTIFICATE_NOT_FOUND', 404, 'No se encontró el certificado. Comprueba el enlace.');
